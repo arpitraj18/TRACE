@@ -1,46 +1,107 @@
+<div align="center">
+
 # TRACE
 
-**Intelligent incident detection and root cause analysis for multi-service applications.**
+**Intelligent incident detection and root cause analysis for multi-service applications**
+
+[![CI](https://github.com/arpitraj18/TRACE/actions/workflows/ci.yml/badge.svg)](https://github.com/arpitraj18/TRACE/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.12%20%7C%203.13-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.165-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-18-20232A?logo=react&logoColor=61DAFB)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2B%20pgvector-4169E1?logo=postgresql&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-lightgrey)
+
+[Live demo](#22-deployment) · [Results](#25-results) · [Screenshots](#26-screenshots) · [Documentation](#29-documentation)
+
+</div>
+
+---
 
 TRACE watches the telemetry of six services, detects unusual behaviour with machine learning, groups related anomalies into incidents, ranks the most likely root-cause service with XGBoost, and then uses retrieval-augmented generation (RAG) to write an evidence-grounded investigation report that an engineer can question further.
 
+The guiding rule of the design: **machine learning decides, the language model explains.** The LLM never chooses the root cause; it explains the model's ranking using numbered evidence, and a validator rejects anything it cannot back up.
+
 ![Incident detail page](docs/screenshots/incident-detail.png)
 
-> All telemetry in TRACE comes from a built-in simulator with controlled fault injection. Every result below is measured on that synthetic data, not on a production system.
+> All telemetry in TRACE comes from a built-in simulator with controlled fault injection. Every number in this README was measured on that synthetic data, not on a production system.
 
 ---
 
 ## Contents
 
-1. [Problem statement](#1-problem-statement) · 2. [Motivation](#2-motivation) · 3. [Key features](#3-key-features) · 4. [Architecture](#4-architecture) · 5. [Technology stack](#5-technology-stack) · 6. [System workflow](#6-system-workflow) · 7. [Anomaly detection](#7-anomaly-detection) · 8. [Incident correlation](#8-incident-correlation) · 9. [Root-cause ML](#9-root-cause-machine-learning) · 10. [GenAI and RAG](#10-genai-and-rag-workflow) · 11. [Database](#11-database-design) · 12. [Repository structure](#12-repository-structure) · 13. [Prerequisites](#13-prerequisites) · 14. [Installation](#14-installation-from-scratch) · 15. [Environment variables](#15-environment-variables) · 16. [API keys](#16-api-key-configuration-optional) · 17. [Database setup](#17-database-setup) · 18. [Dataset generation](#18-dataset-generation) · 19. [Model training](#19-model-training) · 20. [Backend](#20-running-the-backend) · 21. [Frontend](#21-running-the-frontend) · 22. [Docker](#22-running-everything-with-docker) · 23. [Fault simulation](#23-fault-simulation) · 24. [Investigating an incident](#24-investigating-an-incident) · 25. [AI reports](#25-ai-report-generation) · 26. [Tests](#26-running-tests) · 27. [Model evaluation](#27-model-evaluation) · 28. [Results](#28-results) · 29. [Screenshots](#29-screenshots) · 30. [Verification status](#30-verification-status) · 31. [Limitations](#31-known-limitations) · 32. [Future work](#32-future-improvements) · 33. [Thesis](#33-thesis-documentation)
+**Overview**
+1. [Problem statement](#1-problem-statement)
+2. [Key features](#2-key-features)
+3. [Architecture](#3-architecture)
+4. [Technology stack](#4-technology-stack)
+5. [How it works](#5-how-it-works)
+
+**Methodology**
+
+6. [Telemetry simulator](#6-telemetry-simulator)
+7. [Anomaly detection](#7-anomaly-detection)
+8. [Incident correlation](#8-incident-correlation)
+9. [Root-cause ranking](#9-root-cause-ranking)
+10. [GenAI and RAG](#10-genai-and-rag)
+11. [Database design](#11-database-design)
+
+**Getting started**
+
+12. [Repository structure](#12-repository-structure)
+13. [Prerequisites](#13-prerequisites)
+14. [Installation](#14-installation)
+15. [Configuration](#15-configuration)
+16. [Connecting a free LLM (Gemini)](#16-connecting-a-free-llm-gemini)
+17. [Database setup](#17-database-setup)
+18. [Running TRACE](#18-running-trace)
+19. [Using TRACE](#19-using-trace)
+20. [Dataset, training and evaluation](#20-dataset-training-and-evaluation)
+21. [Running tests](#21-running-tests)
+22. [Deployment](#22-deployment)
+23. [Running everything with Docker](#23-running-everything-with-docker)
+24. [API reference](#24-api-reference)
+
+**Results and project information**
+
+25. [Results](#25-results)
+26. [Screenshots](#26-screenshots)
+27. [Verification status](#27-verification-status)
+28. [Limitations and future work](#28-limitations-and-future-work)
+29. [Documentation](#29-documentation)
+30. [Troubleshooting](#30-troubleshooting)
+31. [License and author](#31-license-and-author)
 
 ---
 
 ## 1. Problem statement
 
-Modern applications are built from many services that call one another. When one fails, the failure spreads: a payment service whose database connection pool is exhausted becomes slow, the order service that calls it starts timing out, and services further along receive fewer requests. Monitoring tools show thousands of metrics, logs and traces, but answering *what happened, where it started, what else was affected, and what to check next* still takes an engineer a lot of manual work.
+Modern applications are built from many services that call one another. When one fails, the failure spreads: a payment service whose database connection pool is exhausted becomes slow, the order service that calls it starts timing out, and services further along receive fewer requests.
 
-## 2. Motivation
+Monitoring tools show thousands of metrics, logs and traces, but an engineer still has to work out what happened, where it started, what else was affected, whether it has happened before and what to check next. The loudest service is often not the guilty one: in the example above, order-service shows the most errors, yet payment-service is the origin.
 
-The loudest service is often not the guilty one. In the example above, order-service shows the most errors, yet payment-service is the origin. TRACE tests whether a small, explainable pipeline can (a) turn raw telemetry into a few meaningful incidents, (b) rank the true origin first more often than simple rules of thumb, and (c) explain its findings in plain language **without letting a language model invent the answer**.
+TRACE tests whether a small, explainable pipeline can:
 
-## 3. Key features
+- turn raw telemetry into a few meaningful incidents,
+- rank the true origin first more often than simple rules of thumb, and
+- explain its findings in plain language **without letting a language model invent the answer**.
+
+## 2. Key features
 
 | Area | What TRACE does |
 |---|---|
-| Telemetry | Simulates 6 services with metrics, logs, OpenTelemetry traces and deployments; 7 fault types with ground truth |
+| Telemetry | Simulates 6 services with metrics, logs, OpenTelemetry traces and deployments; 7 fault types with full ground truth |
 | Detection | Rolling z-score detector and an Isolation Forest, compared experimentally |
 | Correlation | Groups anomalies by time, dependencies, shared traces and similar error logs; every link is explainable |
-| Root cause | XGBoost ranks every service per incident with 13 engineered features and per-prediction feature contributions |
-| GenAI | 5-step LangGraph workflow: context → hybrid retrieval (pgvector + full-text) → evidence → report → grounding validation |
+| Root cause | XGBoost ranks every service per incident using 13 engineered features, with per-prediction feature contributions |
+| GenAI | 5-step LangGraph workflow: load context, hybrid retrieval (pgvector + full-text), evidence, report, grounding validation |
 | Grounding | Every statement is labelled *observed*, *ML prediction*, *hypothesis* or *action* and cites evidence IDs that are checked automatically |
-| Mock mode | Runs fully without API keys; template output is clearly labelled and never presented as an LLM |
-| UI | GitHub-dark-inspired React app: overview, services, issue-style incidents, investigations, model insights, CI-style fault simulator |
+| Free to run | Works with the Gemini API free tier, or fully offline in a clearly labelled mock mode |
+| Interface | GitHub-inspired dark UI: overview, services, issue-style incidents, investigations, model insights, CI-style fault simulator |
 | Engineering | FastAPI, PostgreSQL + pgvector, Redis job queue, 65 automated tests, Docker Compose, GitHub Actions |
 
-## 4. Architecture
+## 3. Architecture
 
-TRACE is a **modular monolith**: one FastAPI application with clear internal modules, plus one small worker process for background jobs.
+TRACE is a **modular monolith**: one FastAPI application with clearly separated internal modules, plus one small worker process for background jobs. The ML code works on pandas DataFrames and is shared by the offline training scripts and the live API, so training and serving cannot drift apart.
 
 ```mermaid
 flowchart LR
@@ -57,10 +118,10 @@ flowchart LR
         L1[Load context] --> L2[Hybrid retrieval] --> L3[Prepare evidence] --> L4[Generate report] --> L5[Validate grounding]
       end
     end
-    W[Redis worker<br/>simulation jobs]
+    W[Worker<br/>simulation jobs]
     DB[(PostgreSQL<br/>+ pgvector)]
     R[(Redis)]
-    LLM[[Hosted LLM / embeddings<br/>or labelled mock]]
+    LLM[[Gemini / OpenAI / Anthropic<br/>or labelled mock]]
     UI[React UI]
 
     SIM --> W --> TS
@@ -74,64 +135,120 @@ flowchart LR
     UI <-->|REST /api| Backend
 ```
 
-More detail: [docs/architecture.md](docs/architecture.md).
+Component diagrams, sequence diagrams and design decisions: [docs/architecture.md](docs/architecture.md).
 
-## 5. Technology stack
+## 4. Technology stack
 
 | Layer | Technology |
 |---|---|
-| Backend | Python 3.12, FastAPI, Pydantic, SQLAlchemy 2, Uvicorn |
-| ML | scikit-learn (Isolation Forest), XGBoost, pandas, NumPy, joblib, matplotlib |
-| GenAI | LangGraph, hosted LLM (Anthropic or any OpenAI-compatible API), hosted embeddings, pgvector, PostgreSQL full-text search |
+| Backend | Python 3.12/3.13, FastAPI, Pydantic, SQLAlchemy 2, Uvicorn |
+| Machine learning | scikit-learn (Isolation Forest), XGBoost, pandas, NumPy, joblib, matplotlib |
+| GenAI | LangGraph; any OpenAI-compatible chat/embedding API (Gemini free tier tested) or Anthropic; pgvector; PostgreSQL full-text search |
 | Data | PostgreSQL 16 + pgvector, Redis 7 |
-| Telemetry | OpenTelemetry SDK (spans), Python logging |
+| Telemetry | OpenTelemetry SDK, Python logging |
 | Frontend | React 18, TypeScript, Vite, Recharts, Lucide icons |
-| Infrastructure | Docker, Docker Compose, GitHub Actions |
+| Infrastructure | Docker, Docker Compose, GitHub Actions; Render + Neon for free hosting |
 
-## 6. System workflow
+## 5. How it works
 
-1. **Generate**: the simulator produces 30-second samples for each service; a fault (e.g. DB pool exhaustion in payment-service) is injected and propagates to callers.
-2. **Store**: metrics, logs, spans and deployments go to PostgreSQL.
-3. **Detect**: both detectors score every sample; flagged samples become anomaly records.
-4. **Correlate**: related anomalies become one incident with a severity and title.
-5. **Rank**: XGBoost scores every service; the top score is the *leading candidate*.
-6. **Investigate** (on demand): LangGraph retrieves runbooks and past incidents, builds numbered evidence, asks the LLM (or the mock template) for a structured report, and validates it.
-7. **Ask**: engineers ask follow-up questions; answers cite evidence IDs.
+1. **Generate.** The simulator produces 30-second samples for each service. A fault (for example DB pool exhaustion in payment-service) is injected and propagates to the services that call it.
+2. **Store.** Metrics, logs, spans and deployments are written to PostgreSQL.
+3. **Detect.** Both detectors score every sample; flagged samples become anomaly records.
+4. **Correlate.** Related anomalies become one incident with a severity and a title.
+5. **Rank.** XGBoost scores every service; the highest score is the *leading candidate*.
+6. **Investigate** (on demand). LangGraph retrieves runbooks and past incidents, builds numbered evidence, asks the LLM for a structured report, and validates it.
+7. **Ask.** Engineers ask follow-up questions; answers cite evidence IDs.
+
+---
+
+## 6. Telemetry simulator
+
+| Property | Details |
+|---|---|
+| Services | auth, catalog, inventory, payment, order, notification |
+| Dependencies | order calls auth, catalog, inventory, payment and notification; catalog calls inventory; payment calls auth |
+| Normal behaviour | daily load cycle, autocorrelated drift, Gaussian noise, benign one-sample spikes, occasional global load bursts |
+| Fault types | CPU spike, memory leak, DB connection exhaustion, high latency, HTTP 500 spike, service crash, dependency timeout |
+| Fault shape | random intensity 0.4–1.0, ramps up over 1–4 samples |
+| Propagation | direct callers affected 0–1 samples later; ×0.7 per hop; downstream services lose traffic in proportion to upstream failures |
+| Confounders | 30% of scenarios contain an unrelated, concurrent local degradation on another service; unrelated deployments occur randomly |
+| Traces | created with the OpenTelemetry SDK using a seeded ID generator, so runs are reproducible |
+
+During development the first simulator version was too clean: failures always propagated one sample later, so the rule "the earliest anomalous service is the root" already scored 94% and XGBoost scored 100%. That perfect score was treated as a warning, not a success. Same-sample propagation, gradual onset and concurrent failures were added to make the benchmark realistic. Details: [docs/ml_methodology.md](docs/ml_methodology.md).
 
 ## 7. Anomaly detection
 
-- **Statistical (rolling z-score).** For each service and metric, compare the new value with the mean and standard deviation of the last 20 *normal* values. If any metric is more than 3.5 standard deviations away, the sample is anomalous. Anomalous values are kept out of the baseline so a long incident does not become "the new normal".
-- **Isolation Forest.** Random trees isolate unusual points in few splits. Metrics are first converted to per-service z-scores so one model fits all services. The threshold is the 99.5th percentile of scores on normal training data.
+**Statistical (rolling z-score).** For each service and metric, a new value is compared with the mean and standard deviation of the last 20 *normal* values. If any metric is more than 3.5 standard deviations away, the sample is anomalous. Anomalous values are excluded from the baseline so a long incident does not become "the new normal", and the standard deviation has a floor so near-constant metrics do not produce huge scores.
 
-Details and maths: [docs/ml_methodology.md](docs/ml_methodology.md).
+**Isolation Forest.** Random trees isolate unusual points in fewer splits than normal ones. Metrics are first converted to per-service z-scores so one model fits all services. The threshold is the 99.5th percentile of scores on normal training data.
 
 ## 8. Incident correlation
 
-Anomalies are processed in time order. An anomaly joins an open group if it occurred within 2 minutes of the group's latest anomaly **and** it is on the same service, on a directly connected service, shares an error trace ID, or shares an error-log signature. Groups with fewer than 2 anomalies are discarded as noise. The reason for every link is recorded.
+Anomalies are processed in time order. An anomaly joins an open group when it occurred within 2 minutes of the group's latest anomaly **and** at least one of these holds:
 
-## 9. Root-cause machine learning
+- it is on a service already in the group,
+- it is on a service directly connected to one in the group,
+- it shares an error trace ID with the group, or
+- it shares an error-log signature (numbers and IDs removed).
 
-For each incident TRACE builds one row per service with 13 features: peak deviations of CPU, memory, latency, error rate and DB connections, request drop, anomaly score and count, time since the incident's first anomaly, number of failing dependents, number of failing dependencies, recent deployment, and error-log count. An XGBoost classifier trained on labelled incidents scores each row; sorting the scores gives the ranking.
+Groups with fewer than two anomalies are discarded as noise. The reason for every link is recorded.
+
+## 9. Root-cause ranking
+
+For each incident, TRACE builds one row per service with 13 features:
+
+| Group | Features |
+|---|---|
+| Own symptoms | peak deviation of CPU, memory, latency, error rate and DB connections; request drop |
+| Detector output | highest anomaly score, number of anomalous samples |
+| Timing | seconds between the incident's first anomaly and this service's first anomaly |
+| Graph position | number of failing services that depend on it; number of failing services it calls |
+| Change and logs | deployed in the 15 minutes before the incident; count of ERROR/CRITICAL log lines |
+
+An XGBoost classifier trained on labelled incidents scores each row, and sorting the scores gives the ranking.
 
 - Scores are **ranking scores, not calibrated probabilities**, and the UI says so.
-- The train/test split is **by scenario**, never by row, to prevent leakage (a test incident must be completely unseen).
-- XGBoost is compared with three baselines: random ranking, earliest anomaly, and highest anomaly score.
+- The train/test split is **by scenario, never by row**, which prevents data leakage. A test checks that the splits are disjoint.
+- XGBoost is compared against three baselines: random ranking, earliest anomaly, and highest anomaly score.
+- Each prediction comes with XGBoost's native SHAP-style feature contributions, shown as green and red bars in the UI.
 
-## 10. GenAI and RAG workflow
+## 10. GenAI and RAG
 
 ```mermaid
 flowchart LR
   A[load_context<br/>incident, services,<br/>ML ranking] --> B[retrieve<br/>vector + keyword search<br/>fused with RRF]
-  B --> C[prepare_evidence<br/>E# metrics, L# logs, T# traces,<br/>G# deploys, P# predictions,<br/>D# runbooks, H# history]
+  B --> C[prepare_evidence<br/>E metrics, L logs, T traces,<br/>G deploys, P predictions,<br/>D runbooks, H history]
   C --> D[generate_report<br/>LLM JSON or labelled template]
-  D --> E[validate<br/>refs exist, facts cited,<br/>candidate = model top-1,<br/>no overconfident language]
+  D --> E[validate<br/>refs exist, facts cited,<br/>candidate = model top-1,<br/>no overconfident wording]
 ```
 
-The LLM never decides the root cause. It receives the ML ranking as evidence `P#`, must cite IDs for every statement, and the validator **replaces** any leading candidate that differs from the model's top-1, removes invented references, and relabels uncited "facts" as hypotheses. Full explanation: [docs/genai_rag.md](docs/genai_rag.md).
+| Stage | Implementation |
+|---|---|
+| Knowledge base | 9 hand-written runbooks and 5 fictional postmortems; resolved incidents are added automatically as history |
+| Chunking | split at markdown headings, then 800-character windows with 150-character overlap (65 chunks) |
+| Embeddings | `gemini-embedding-001` (1536 dimensions) on the free tier, any OpenAI-compatible model, or a labelled lexical mock |
+| Vector storage | `vector(1536)` column in PostgreSQL with an HNSW index |
+| Retrieval | pgvector cosine search and PostgreSQL full-text search, merged with Reciprocal Rank Fusion |
+| Generation | strict JSON report: summary, what happened, leading candidate, evidence, history, runbooks, alternatives, next steps, uncertainties |
+| Validation | removes invented references, relabels uncited "facts" as hypotheses, replaces a leading candidate that differs from the model's top-1, flags unknown services and overconfident wording |
+| Follow-up chat | one conversation per incident; answers must cite evidence inline, invalid citations are marked |
+| Resilience | automatic retries on rate limits (429) and overload (503); if the LLM still fails, the labelled template report is shown with the error |
+
+Full explanation from the basics: [docs/genai_rag.md](docs/genai_rag.md).
 
 ## 11. Database design
 
-15 tables: `services`, `telemetry_records`, `logs`, `traces`, `deployments`, `simulation_runs`, `anomalies`, `incidents`, `incident_services`, `root_cause_predictions`, `runbooks`, `document_chunks` (pgvector `vector(1536)` with an HNSW index and a GIN full-text index), `investigation_reports`, `conversations`, `messages`. ER diagram and per-table explanation: [docs/database_schema.md](docs/database_schema.md).
+15 tables in PostgreSQL with the `vector` extension:
+
+| Group | Tables |
+|---|---|
+| Telemetry | `services`, `telemetry_records`, `logs`, `traces`, `deployments`, `simulation_runs` |
+| Analysis | `anomalies`, `incidents`, `incident_services`, `root_cause_predictions` |
+| Knowledge and AI | `runbooks`, `document_chunks` (HNSW vector index + GIN full-text index), `investigation_reports`, `conversations`, `messages` |
+
+ER diagram and per-table explanations: [docs/database_schema.md](docs/database_schema.md).
+
+---
 
 ## 12. Repository structure
 
@@ -139,51 +256,73 @@ The LLM never decides the root cause. It receives the ML ranking as evidence `P#
 TRACE/
 ├── backend/
 │   ├── app/
-│   │   ├── api/            REST routes and ORM→schema serializers
+│   │   ├── api/            REST routes and ORM-to-schema serializers
 │   │   ├── core/           settings, logging, errors
 │   │   ├── database/       engine/session, portable column types, init_db
 │   │   ├── models/         SQLAlchemy models (15 tables)
 │   │   ├── schemas/        Pydantic request/response models (the API contract)
-│   │   ├── services/       business logic: telemetry, anomalies, incidents, RCA, jobs, dashboard
+│   │   ├── services/       telemetry, anomalies, incidents, RCA, jobs, simulation, dashboard
 │   │   ├── telemetry/      topology, simulator, OpenTelemetry span generation
 │   │   ├── ml/             anomaly_detection/, root_cause/, evaluation/, correlation, pipeline, artifacts/
 │   │   ├── genai/          providers/, embeddings/, retrieval/, rag/, workflows/
-│   │   ├── main.py         FastAPI app
+│   │   ├── main.py         FastAPI application
 │   │   └── worker.py       Redis job worker
-│   ├── tests/              59 test functions (65 test cases)
+│   ├── tests/              65 automated tests
 │   ├── requirements.txt
 │   └── Dockerfile
 ├── frontend/               React + TypeScript (components/, pages/, services/, hooks/, types/, styles/)
 ├── ml/                     generate_dataset.py, train_anomaly_model.py, train_root_cause_model.py, evaluate.py
-├── data/                   runbooks/ (authored), processed/ (scenarios, split), sample/ (small CSVs), raw/ (generated)
+├── data/
+│   ├── runbooks/           knowledge base (authored runbooks and postmortems)
+│   ├── processed/          scenarios, train/test split, dataset summary
+│   ├── sample/             small readable CSV samples
+│   └── raw/                full dataset (generated, not committed)
 ├── evaluation/             results/ (JSON, markdown, CSV) and charts/ (PNG)
-├── scripts/                setup.sh, seed_database.py, run_demo.py
-├── docs/                   architecture, schema, ML, RAG, guide/, thesis/, screenshots/, demo and viva material
+├── scripts/                setup.sh, seed_database.py, run_demo.py, check_llm.py
+├── docs/                   architecture, schema, ML, RAG, testing, guide/, thesis/, screenshots/
 ├── infrastructure/         docker-compose.yml
 ├── .github/workflows/      ci.yml
-├── .env.example  .gitignore  LICENSE  README.md
+├── .env.example
+└── README.md
 ```
 
 ## 13. Prerequisites
 
-| Tool | Version used | Check with |
+| Tool | Version | Check |
 |---|---|---|
-| Python | 3.12 | `python3 --version` |
-| Node.js | 22 (18+ should work) | `node --version` |
+| Python | 3.12 or 3.13 | `python --version` |
+| Node.js | 22 LTS | `node --version` |
 | Git | any recent | `git --version` |
 | Docker Desktop | recent (Compose v2.24+) | `docker compose version` |
 
-Docker is only needed to run PostgreSQL and Redis easily (or the whole stack). Beginners: [docs/guide/IMPLEMENTATION_GUIDE.md](docs/guide/IMPLEMENTATION_GUIDE.md) explains installing each tool.
+Docker runs PostgreSQL and Redis; it must be **open and running** before you start them. A step-by-step guide for installing each tool is in [docs/guide/IMPLEMENTATION_GUIDE.md](docs/guide/IMPLEMENTATION_GUIDE.md).
 
-## 14. Installation from scratch
+## 14. Installation
 
 ```bash
-git clone <your-repo-url> TRACE
+git clone https://github.com/arpitraj18/TRACE.git
 cd TRACE
-./scripts/setup.sh          # venv, Python packages, .env, npm packages (macOS/Linux/WSL)
 ```
 
-Manual equivalent (also for Windows PowerShell, replacing `source .venv/bin/activate` with `.venv\Scripts\Activate.ps1`):
+**Windows (PowerShell)**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r backend\requirements.txt
+copy .env.example .env
+cd frontend; npm install; cd ..
+```
+
+If PowerShell refuses to run the activation script, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
+
+**macOS / Linux**
+
+```bash
+./scripts/setup.sh
+```
+
+or manually:
 
 ```bash
 python3 -m venv .venv
@@ -193,210 +332,409 @@ cp .env.example .env
 cd frontend && npm install && cd ..
 ```
 
-## 15. Environment variables
+## 15. Configuration
 
-All settings live in `.env` (see `.env.example`, every line is commented). The defaults run locally without any API key:
+All settings live in `.env` in the repository root. `.env.example` documents every variable. The file is listed in `.gitignore`, so API keys never reach GitHub.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATABASE_URL` | `postgresql+psycopg://trace:trace@localhost:5432/trace` | Database connection |
+| `JOB_BACKEND` | `inline` | `inline` runs jobs inside the API; `redis` uses Redis plus `python -m app.worker` |
+| `DETECTION_METHOD` | `isolation_forest` | Which detector's anomalies become incidents |
+| `LLM_PROVIDER` | `mock` | `mock`, `openai` (any OpenAI-compatible API, including Gemini) or `anthropic` |
+| `LLM_MODEL` | | Model name for the chosen provider |
+| `LLM_MAX_TOKENS` | `2500` | Token budget for reports and answers |
+| `LLM_TEMPERATURE` | `0.2` | `-1` omits the parameter |
+| `EMBEDDING_PROVIDER` | `mock` | `mock` or `openai` (any OpenAI-compatible embeddings API) |
+| `EMBEDDING_DIM` | `1536` | Must match the vector column; rebuild the database after changing it |
+| `CORS_ORIGINS` | local dev URLs | Frontend URLs allowed to call the API |
+
+Without any API key, TRACE runs in **mock mode**: reports and answers are assembled by a template from the evidence and labelled "Mock", and embeddings use word hashing (lexical, labelled).
+
+## 16. Connecting a free LLM (Gemini)
+
+TRACE works with the Gemini API free tier through its OpenAI-compatible endpoint, for both chat and embeddings. No payment method is needed.
+
+**1. Get a key.** Sign in at [aistudio.google.com](https://aistudio.google.com) → **Get API key** → **Create API key**. Do not enable billing.
+
+**2. Configure `.env`.**
 
 ```
-DATABASE_URL=postgresql+psycopg://trace:trace@localhost:5432/trace
-JOB_BACKEND=inline          # or redis (then also run: python -m app.worker)
-LLM_PROVIDER=mock           # mock | anthropic | openai
-EMBEDDING_PROVIDER=mock     # mock | openai
-```
-
-## 16. API key configuration (optional)
-
-Without keys TRACE runs in **mock mode**: reports and chat answers are assembled by a template and labelled "Mock"; embeddings use word hashing (lexical, labelled). To use real models:
-
-```
-# Anthropic Claude
-LLM_PROVIDER=anthropic
-LLM_API_KEY=<your key>
-LLM_MODEL=<a model id your key can access>
-
-# or any OpenAI-compatible chat API
 LLM_PROVIDER=openai
-LLM_API_KEY=<your key>
-LLM_BASE_URL=https://api.openai.com/v1
-LLM_MODEL=<model id>
+LLM_API_KEY=<your Gemini key>
+LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+LLM_MODEL=gemini-2.5-flash
+LLM_MAX_TOKENS=8192
+LLM_TEMPERATURE=-1
+LLM_TIMEOUT_SECONDS=120
 
-# Embeddings (OpenAI-compatible /embeddings endpoint)
 EMBEDDING_PROVIDER=openai
-EMBEDDING_API_KEY=<your key>
-EMBEDDING_MODEL=text-embedding-3-small
+EMBEDDING_API_KEY=<the same Gemini key>
+EMBEDDING_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+EMBEDDING_MODEL=gemini-embedding-001
 EMBEDDING_DIM=1536
 ```
 
-After changing the embedding provider, rebuild the vectors: `python scripts/seed_database.py --force-reembed` (or `--reset-knowledge` if `EMBEDDING_DIM` changed). Keys are read only from the environment and are never stored in the database or sent to the browser.
+`LLM_PROVIDER=openai` is correct for Gemini: it selects the OpenAI-compatible request format. `LLM_MAX_TOKENS=8192` leaves room for the model's internal reasoning.
+
+**3. Check which models respond.** Newer models are often overloaded on the free tier, and some older ones are retired for new users. Test candidates before choosing:
+
+```bash
+python scripts/check_llm.py gemini-2.5-flash gemini-3.5-flash-lite gemini-flash-lite-latest
+```
+
+```
+OK    gemini-3.5-flash-lite          8.1s  -> 'TRACE OK'
+OK    gemini-flash-lite-latest       1.5s  -> 'TRACE OK'
+OK    gemini-2.5-flash               1.7s  -> 'TRACE OK'
+```
+
+Use a **fixed** model name (not a `-latest` alias) so results stay reproducible, and record which model you used.
+
+**4. Rebuild the knowledge base** so every document is embedded with the real model (this replaces the demo data):
+
+```bash
+python scripts/seed_database.py --reset --yes --demo
+```
+
+**5. Restart the backend** (it reads `.env` only at start-up) and open **Settings** to confirm the provider and model.
+
+Other providers work the same way: set `LLM_BASE_URL` to any OpenAI-compatible endpoint, or `LLM_PROVIDER=anthropic` with an Anthropic key.
 
 ## 17. Database setup
 
-```bash
-# Start PostgreSQL (with pgvector) and Redis in Docker
-docker compose -f infrastructure/docker-compose.yml up -d db redis
+Start PostgreSQL (with pgvector) and Redis in Docker. Docker Desktop must be running.
 
-# Create tables, enable pgvector, load runbooks, and create ~2 hours of simulated demo history
-source .venv/bin/activate
+```bash
+docker compose -f infrastructure/docker-compose.yml up -d db redis
+docker compose -f infrastructure/docker-compose.yml ps
+```
+
+Wait until both containers show `(healthy)`, then create the tables, load the knowledge base and generate about two hours of simulated history:
+
+```bash
 python scripts/seed_database.py --demo
 ```
 
-Expected output ends with three correct root-cause rankings and `Done. Incidents in database: 3`. Re-running is safe (`--reset --yes` starts from scratch).
+The output ends with three correct root-cause rankings and `Done. Incidents in database: 3`.
 
-## 18. Dataset generation
+| Seed option | Effect |
+|---|---|
+| `--demo` | Adds simulated history (skipped if telemetry already exists) |
+| `--reset --yes` | Drops every TRACE table first |
+| `--reset-knowledge` | Rebuilds only the knowledge base (needed after changing `EMBEDDING_DIM`) |
+| `--force-reembed` | Re-embeds every document with the current provider |
 
-```bash
-python ml/generate_dataset.py     # ~25 s; deterministic with --seed 2026 (default)
-```
+## 18. Running TRACE
 
-Produces 372 scenarios (336 with an injected fault, 36 normal): 200,880 metric rows, 211,835 log lines, 334,800 spans. Files: `data/raw/*.csv.gz`, `data/processed/{scenarios,split,dataset_summary}.json`, and small readable samples in `data/sample/`. The data dictionary is in [docs/ml_methodology.md](docs/ml_methodology.md#3-data-dictionary).
+Open two terminals in the repository root, with the virtual environment active in the first.
 
-## 19. Model training
-
-Trained artifacts are already committed in `backend/app/ml/artifacts/`, so the app works immediately. To retrain:
-
-```bash
-python ml/train_anomaly_model.py        # Isolation Forest on normal training data only
-python ml/train_root_cause_model.py     # XGBoost on incidents from training scenarios
-```
-
-## 20. Running the backend
+**Terminal 1: backend**
 
 ```bash
 cd backend
 uvicorn app.main:app --reload --port 8000
 ```
 
-Open http://localhost:8000/docs for interactive Swagger documentation of every endpoint. With `JOB_BACKEND=redis`, also run `python -m app.worker` in a second terminal.
+Interactive API documentation: **http://localhost:8000/docs**
 
-## 21. Running the frontend
+**Terminal 2: frontend**
 
 ```bash
 cd frontend
-npm run dev          # http://localhost:5173  (proxies /api to http://localhost:8000)
+npm run dev
 ```
 
-## 22. Running everything with Docker
+Application: **http://localhost:5173**. The dev server forwards `/api` to the backend on port 8000.
+
+With `JOB_BACKEND=redis`, also run `python -m app.worker` from `backend/` in a third terminal.
+
+**Each time you come back:** start Docker Desktop, run `docker compose -f infrastructure/docker-compose.yml up -d db redis`, then start the two terminals again. Data persists between sessions.
+
+## 19. Using TRACE
+
+| Page | What you can do |
+|---|---|
+| Overview | System health, request/error/latency/CPU charts with incident windows shaded, service table, activity feed |
+| Services | Each service like a repository, with tabs for overview, metrics, logs, traces and incidents |
+| Incidents | Issue-style list with open/resolved filters, severity, service, search and sorting |
+| Incident detail | Observed facts, metric chart, root-cause ranking with feature contributions, logs, failing traces, deployments, timeline, ground truth, AI report and chat |
+| Root Cause Analysis | Rankings and feature values for every incident; global feature importance |
+| AI Investigations | Reports with clickable evidence, retrieved runbooks and similar incidents, follow-up questions |
+| Model Evaluation | Results produced by `ml/evaluate.py` (nothing is hard-coded) |
+| Fault Simulator | Inject a fault and watch the pipeline run like a CI job |
+| Documentation | Browse the knowledge base and test hybrid retrieval |
+| Settings | Database, job backend, loaded models, LLM and embedding status |
+
+**Simulating a fault from the command line**
+
+```bash
+curl -X POST localhost:8000/api/incidents/simulate -H "Content-Type: application/json" \
+  -d '{"fault_type":"db_connection_exhaustion","service":"payment-service","duration_minutes":5,"intensity":0.85}'
+python scripts/run_demo.py      # runs the whole flow end to end and prints each step
+```
+
+Fault types: `cpu_spike`, `memory_spike`, `db_connection_exhaustion`, `high_latency`, `http_500_spike`, `service_crash`, `dependency_timeout`, or `none` for normal traffic.
+
+## 20. Dataset, training and evaluation
+
+Trained model artifacts are committed in `backend/app/ml/artifacts/`, so the application works immediately. To reproduce every result:
+
+```bash
+python ml/generate_dataset.py        # 372 scenarios, about 40 s, deterministic (seed 2026)
+python ml/train_anomaly_model.py     # Isolation Forest on normal training data only
+python ml/train_root_cause_model.py  # XGBoost on incidents from training scenarios
+python ml/evaluate.py                # about 1 min; writes evaluation/results and evaluation/charts
+```
+
+| Dataset item | Value |
+|---|---|
+| Scenarios | 372 (336 with an injected fault, 36 normal) |
+| Split | 200 train, 88 test, 84 stress test (evaluation only), by scenario |
+| Metric rows / log lines / spans | 200,880 / 211,835 / 334,800 |
+| Ground-truth anomalous rows | 7.57% |
+
+The full data dictionary is in [docs/ml_methodology.md](docs/ml_methodology.md#3-data-dictionary). The raw files are not committed (19 MB) because the generator recreates them exactly.
+
+## 21. Running tests
+
+```bash
+cd backend
+pytest
+```
+
+Expected: `64 passed, 1 skipped` (the skipped test needs a Redis test URL). Tests use an in-memory database and mocked LLM calls, so they need no services and cost nothing.
+
+To run the same suite against PostgreSQL + pgvector and Redis:
+
+```bash
+docker compose -f infrastructure/docker-compose.yml exec db createdb -U trace trace_test
+TEST_DATABASE_URL=postgresql+psycopg://trace:trace@localhost:5432/trace_test \
+TEST_REDIS_URL=redis://localhost:6379/1 pytest          # 65 passed
+```
+
+What each test file covers: [docs/testing.md](docs/testing.md). GitHub Actions runs both configurations, an ML pipeline smoke test and the frontend build on every push.
+
+---
+
+## 22. Deployment
+
+> **Status: planned.** This section will be completed once the free deployment is live. Placeholders are marked `<...>`.
+
+| | |
+|---|---|
+| Live application | `<https://your-frontend.onrender.com>` |
+| API documentation | `<https://your-backend.onrender.com/docs>` |
+| Deployed version | `<commit hash>` |
+| Deployed on | `<date>` |
+
+### Free hosting architecture
+
+| Part | Service | Plan |
+|---|---|---|
+| Backend (FastAPI + ML models) | Render web service, built from `backend/Dockerfile` | Free |
+| Frontend (static React build) | Render static site | Free |
+| Database (PostgreSQL + pgvector) | Neon | Free (pgvector and HNSW supported) |
+| LLM and embeddings | Gemini API | Free tier |
+| Background jobs | inline (`JOB_BACKEND=inline`), no Redis needed | n/a |
+
+Measured memory use of the backend through a realistic workload (start-up, three simulations, an investigation report and dashboard queries) peaked at **256 MB**, within a 512 MB free instance.
+
+### Steps
+
+**1. Database (Neon)**
+- Create a free project at `<neon console URL>`.
+- Copy the connection string and change its prefix from `postgresql://` to `postgresql+psycopg://`.
+- `<notes from the actual setup>`
+
+**2. Backend (Render web service)**
+- New web service from this repository, runtime Docker, Dockerfile `backend/Dockerfile`, build context the repository root.
+- Start command: `sh -c "python /app/scripts/seed_database.py --demo && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"`
+- Environment variables:
+
+  ```
+  DATABASE_URL=postgresql+psycopg://<user>:<password>@<host>/<database>?sslmode=require
+  JOB_BACKEND=inline
+  ENVIRONMENT=demo
+  CORS_ORIGINS=<frontend URL>
+  LLM_PROVIDER=openai
+  LLM_API_KEY=<Gemini key>
+  LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+  LLM_MODEL=gemini-2.5-flash
+  LLM_MAX_TOKENS=8192
+  LLM_TEMPERATURE=-1
+  EMBEDDING_PROVIDER=openai
+  EMBEDDING_API_KEY=<Gemini key>
+  EMBEDDING_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+  EMBEDDING_MODEL=gemini-embedding-001
+  EMBEDDING_DIM=1536
+  ```
+
+- `<notes from the actual setup>`
+
+**3. Frontend (Render static site)**
+- Root directory `frontend`, build command `npm ci && npm run build`, publish directory `dist`.
+- Environment variable `VITE_API_BASE=<backend URL>`.
+- Rewrite rule `/*` → `/index.html` so page links work on refresh.
+- `<notes from the actual setup>`
+
+**4. Verification**
+- `<results of opening the live app, running a simulation and generating a report>`
+
+### Things to know about the free deployment
+
+- Free web services go to sleep after a period of inactivity and take about 30 seconds to wake. Open the link a minute before a demo.
+- There is no login. Anyone with the link can run simulations and generate reports using your free Gemini quota, so share the link only with people who need it.
+- The deployed copy is a demo; the local setup remains the main development environment.
+
+A paid, production-style alternative on AWS (ECS Fargate, RDS with pgvector, ElastiCache, S3 + CloudFront) is described in [docs/aws_deployment.md](docs/aws_deployment.md).
+
+## 23. Running everything with Docker
 
 ```bash
 docker compose -f infrastructure/docker-compose.yml up --build
 ```
 
-UI at http://localhost:8080, API at http://localhost:8000/docs. The API container seeds the database and demo history on first start. See [Verification status](#30-verification-status): the Compose file was syntax-checked but not built in the environment where TRACE was developed.
+| Service | URL |
+|---|---|
+| UI (nginx) | http://localhost:8080 |
+| API | http://localhost:8000/docs |
 
-## 23. Fault simulation
+The API container creates the tables and demo history on first start; the worker processes simulation jobs through Redis. API keys are read from `.env`.
 
-UI: **Fault Simulator** → choose a fault type, target service, duration and intensity → **Run simulation**. The job's steps and log stream like a CI run, and the result says whether the model's top-1 matched the injected fault.
+## 24. API reference
 
-API / command line:
+Interactive documentation for every endpoint is generated at `/docs`. Main groups:
 
-```bash
-curl -X POST localhost:8000/api/incidents/simulate -H 'Content-Type: application/json' \
-  -d '{"fault_type":"db_connection_exhaustion","service":"payment-service","duration_minutes":5,"intensity":0.85}'
-curl localhost:8000/api/jobs/<job id>        # poll progress
-python scripts/run_demo.py                   # does the whole flow end-to-end and prints each step
-```
+| Group | Endpoints |
+|---|---|
+| Telemetry | `POST /api/telemetry/ingest`, `GET /api/telemetry`, `GET /api/telemetry/services`, `GET /api/telemetry/services/{name}`, `GET /api/telemetry/logs`, `GET /api/telemetry/traces` |
+| Anomalies | `POST /api/anomalies/detect`, `GET /api/anomalies`, `GET /api/anomalies/{id}` |
+| Incidents | `GET /api/incidents`, `GET /api/incidents/{id}`, `PATCH /api/incidents/{id}`, `POST /api/incidents/simulate` |
+| Root cause | `POST /api/incidents/{id}/analyze`, `GET /api/incidents/{id}/root-cause` |
+| GenAI | `POST /api/incidents/{id}/investigate`, `GET /api/incidents/{id}/investigation`, `POST /api/incidents/{id}/chat`, `GET /api/incidents/{id}/chat` |
+| Dashboard | `GET /api/dashboard/summary`, `/metrics`, `/service-health`, `/activity` |
+| Knowledge base | `GET /api/runbooks`, `GET /api/runbooks/{slug}`, `POST /api/runbooks/reindex`, `POST /api/runbooks/search` |
+| Jobs and system | `GET /api/jobs`, `GET /api/jobs/{id}`, `GET /api/simulations`, `GET /api/simulations/fault-types`, `GET /api/evaluation`, `GET /api/health`, `GET /api/system/status` |
 
-Fault types: `cpu_spike`, `memory_spike`, `db_connection_exhaustion`, `high_latency`, `http_500_spike`, `service_crash`, `dependency_timeout`, or `none` for normal traffic.
+---
 
-## 24. Investigating an incident
+## 25. Results
 
-Open **Incidents** → select one. The page shows the observed facts (affected services, metric chart, logs, failing traces, deployments, dependencies), the root-cause ranking with feature contributions, a two-part timeline (telemetry vs analysis), and simulation ground truth for evaluation.
+Measured on the held-out test split of the synthetic dataset (seed 2026). Run on 2026-11-29 with `python ml/evaluate.py`; full tables in [evaluation/results/results.md](evaluation/results/results.md).
 
-## 25. AI report generation
+### Root-cause ranking
 
-Click **Generate investigation report** (or `POST /api/incidents/{id}/investigate`). The report contains: summary, what happened, leading candidate and why it was ranked first, supporting telemetry and logs, related historical incidents, runbook references, alternative explanations, recommended steps, uncertainties, grounding checks and the evidence list. Ask follow-ups below it (`POST /api/incidents/{id}/chat`).
+77 test incidents, 6 candidate services each.
 
-## 26. Running tests
-
-```bash
-cd backend
-pytest                                   # 64 pass + 1 skipped (Redis) on SQLite; no services or API keys needed
-
-# Against real PostgreSQL + pgvector and Redis:
-TEST_DATABASE_URL=postgresql+psycopg://trace:trace@localhost:5432/trace_test \
-TEST_REDIS_URL=redis://localhost:6379/1 pytest      # 65 pass
-```
-
-(Create the test database first: `docker compose -f infrastructure/docker-compose.yml exec db createdb -U trace trace_test`.) External LLM calls are mocked at the HTTP layer, so tests cost nothing. What each test file covers: [docs/testing.md](docs/testing.md).
-
-## 27. Model evaluation
-
-```bash
-python ml/evaluate.py      # ~35 s; writes evaluation/results/ and evaluation/charts/
-```
-
-The **Model Evaluation** page reads `evaluation/results/evaluation_results.json`; nothing is hard-coded.
-
-## 28. Results
-
-Measured on the held-out test split of the synthetic dataset (seed 2026). Full tables: [evaluation/results/results.md](evaluation/results/results.md).
-
-**Root-cause ranking** (77 test incidents, 6 candidate services each)
-
-| Method | Top-1 | Top-3 | MRR | Stress-test Top-1 (84 incidents) |
+| Method | Top-1 | Top-3 | MRR | Stress test Top-1 |
 |---|---|---|---|---|
 | Random (expected) | 0.167 | 0.500 | 0.408 | 0.167 |
 | Earliest anomaly | 0.701 | 0.987 | 0.842 | 0.452 |
 | Highest anomaly score | 0.844 | 1.000 | 0.918 | 0.583 |
 | **XGBoost** | **0.948** | **1.000** | **0.974** | **0.821** |
 
-5-fold cross-validation grouped by scenario: XGBoost Top-1 0.972 ± 0.042. Weakest unseen fault type (leave-one-type-out): memory leaks, Top-1 0.778.
+| Further result | Value |
+|---|---|
+| 5-fold cross-validation, grouped by scenario | XGBoost Top-1 0.964 ± 0.059 |
+| Incidents with a concurrent distractor (21 of 77) | XGBoost 0.809, highest score 0.667, earliest anomaly 0.286 |
+| Hardest unseen fault type (leave-one-type-out) | memory leak, Top-1 0.778 |
+| XGBoost as a service-level classifier at 0.5 | precision 0.884, recall 0.987, F1 0.932 |
 
-**Anomaly detection** (row level)
+![Root-cause comparison](evaluation/charts/e3_rca_comparison.png)
 
-| Method | Precision | Recall | F1 | False incidents per hour on normal data |
+### Anomaly detection and correlation
+
+| Method | Precision | Recall | F1 | False incidents per hour (normal data) |
 |---|---|---|---|---|
 | Statistical z-score | 0.662 | 0.736 | 0.697 | 4.36 |
 | Isolation Forest | 0.875 | 0.475 | 0.616 | 0.49 |
 
-The statistical detector has the higher F1, but Isolation Forest produces about 9× fewer false incidents, so TRACE correlates Isolation Forest anomalies. Interpretation and caveats: [docs/ml_methodology.md](docs/ml_methodology.md#8-results-and-interpretation).
+The statistical detector finds more affected samples, but Isolation Forest produces about 9× fewer false incidents and purer incidents (0.91 vs 0.71), so TRACE correlates Isolation Forest anomalies.
 
-![Root-cause comparison](evaluation/charts/e3_rca_comparison.png)
+### Retrieval with real embeddings
 
-## 29. Screenshots
+With `gemini-embedding-001`, the query *"no free database connections available"* retrieved the *Database connection pool exhaustion* runbook at **rank 1**, although the two share almost no words. This is a single observation, not a systematic retrieval benchmark.
+
+### Reproducibility
+
+The main results (E1–E3, E6) are identical across Linux and Windows because they use the committed model. Results that retrain models during evaluation vary slightly between platforms (cross-validation Top-1: 0.972 ± 0.042 on Linux, 0.964 ± 0.059 on Windows) because XGBoost's floating-point arithmetic differs marginally between systems.
+
+## 26. Screenshots
 
 | | |
 |---|---|
-| ![Overview](docs/screenshots/overview.png) Overview | ![Incidents](docs/screenshots/incidents.png) Incidents |
-| ![AI investigation](docs/screenshots/ai-investigation.png) AI investigation | ![Model evaluation](docs/screenshots/model-evaluation.png) Model evaluation |
-| ![Fault simulator](docs/screenshots/fault-simulator.png) Fault simulator | ![Root cause](docs/screenshots/root-cause.png) Root cause analysis |
+| ![Overview](docs/screenshots/overview.png) | ![Incidents](docs/screenshots/incidents.png) |
+| **Overview**: health, activity charts, service table, feed | **Incidents**: issue-style list with filters |
+| ![AI investigation](docs/screenshots/ai-investigation.png) | ![Model evaluation](docs/screenshots/model-evaluation.png) |
+| **AI investigation**: categorised, cited report | **Model evaluation**: results read from the evaluation run |
+| ![Fault simulator](docs/screenshots/fault-simulator.png) | ![Root cause](docs/screenshots/root-cause.png) |
+| **Fault simulator**: CI-style pipeline log | **Root cause analysis**: rankings and feature contributions |
 
-All 12 pages plus mobile views are in [docs/screenshots/](docs/screenshots/). They were captured from the running application with headless Chromium.
+All twelve pages plus mobile views are in [docs/screenshots/](docs/screenshots/).
 
-## 30. Verification status
+## 27. Verification status
 
-Verified in the development environment (Ubuntu 24.04, Python 3.12.3, Node 22, PostgreSQL 16.15 + pgvector 0.6.0, Redis 7.0):
+| Item | Status |
+|---|---|
+| Dataset generation, training and evaluation | Verified on Linux and Windows; results above from the Windows run |
+| Automated tests on SQLite | 64 passed, 1 skipped (Linux and Windows, Python 3.12 and 3.13) |
+| Automated tests on PostgreSQL + pgvector + Redis | 65 passed (Linux) |
+| Full local flow (simulation, incident, ranking, report, chat) | Verified on Windows with PostgreSQL and Redis in Docker |
+| Real LLM and embeddings | Verified with the Gemini API free tier (`gemini-2.5-flash`, `gemini-embedding-001`) |
+| Frontend | Type-check and production build pass; 12 pages checked at desktop and mobile sizes |
+| GitHub Actions | `<pending first run>` |
+| Full Docker Compose stack (`up --build`) | `<not yet run>` |
+| Free cloud deployment | `<pending, see section 22>` |
 
-- Dataset generation, training and evaluation scripts run end to end; all numbers above come from those runs.
-- Test suite: 64 passed + 1 skipped on SQLite; 65 passed on PostgreSQL + pgvector + Redis.
-- Seeding, the Redis worker, and `scripts/run_demo.py` against the live API (fault → incident → correct top-1 → validated report → cited follow-up answer).
-- Frontend type-check and production build; all 12 pages rendered in headless Chromium at desktop and mobile sizes with no console errors.
-- The CI workflow's ML smoke-test commands on a clean copy of the repository.
+## 28. Limitations and future work
 
-**Not verified there** (no Docker daemon and no LLM/embedding API key were available):
+**Limitations**
 
-- Building and running the Docker images / Compose stack (files are syntax-checked only).
-- Calls to a real hosted LLM or embedding API. The request/response code paths are covered by tests with mocked HTTP responses; the first real call should be checked by you (see the guide, Phase 10).
-- The GitHub Actions workflow on GitHub itself.
+- **Synthetic data.** Failures propagate only along the declared dependency graph, so accuracy on real systems is expected to be lower. The stress test shows the drop when an unrelated service fails at the same time (0.948 to 0.821 Top-1).
+- **Fixed topology.** Six services defined in code; ingested telemetry must use these names.
+- **Uncalibrated scores.** Ranking scores are not probabilities.
+- **Free-tier LLMs.** Models can be overloaded or retired; TRACE retries and falls back to the labelled template, but report quality depends on the model available.
+- **No authentication or schema migrations.** Intended for local or demo use.
 
-## 31. Known limitations
+**Future work**
 
-- **Synthetic data.** Failures in the simulator propagate only along the known dependency graph, so results are optimistic compared with real systems; the stress test (concurrent unrelated degradation) shows a drop from 0.948 to 0.821 Top-1.
-- **Mock embeddings are lexical.** Without an embedding key, "semantic" search only matches shared words.
-- **Fixed topology.** Six services with dependencies defined in code; ingested telemetry must use these service names.
-- **No calibration.** Ranking scores are not probabilities.
-- **Schema changes** to existing tables are not migrated automatically (no Alembic yet).
-- **Single-tenant, no authentication.** Intended for local or demo use.
+Evaluation on public datasets (LogHub, AIOps Challenge), learning the dependency graph from traces, graph-based or causal root-cause methods, probability calibration, human evaluation of report quality and hallucination rates, a systematic retrieval benchmark (mock vs real embeddings), streaming ingestion through an OpenTelemetry Collector, Alembic migrations and authentication.
 
-## 32. Future improvements
+## 29. Documentation
 
-Alembic migrations; authentication; real datasets (LogHub logs, AIOps Challenge metrics); learned dependency discovery from traces; graph neural networks or causal discovery for RCA; probability calibration; LLM-as-judge evaluation of report quality with human ratings; streaming ingestion through an OpenTelemetry Collector; Kubernetes deployment.
+| Document | Contents |
+|---|---|
+| [docs/guide/IMPLEMENTATION_GUIDE.md](docs/guide/IMPLEMENTATION_GUIDE.md) | 16-phase beginner guide: what, why, commands, expected output, common errors |
+| [docs/architecture.md](docs/architecture.md) | Components, request flows, design decisions |
+| [docs/database_schema.md](docs/database_schema.md) | ER diagram and every table |
+| [docs/ml_methodology.md](docs/ml_methodology.md) | Dataset, data dictionary, models, evaluation, ML concepts explained |
+| [docs/genai_rag.md](docs/genai_rag.md) | Embeddings, retrieval, LangGraph workflow, grounding |
+| [docs/testing.md](docs/testing.md) | What every test verifies |
+| [docs/demo_and_viva.md](docs/demo_and_viva.md) | Six-minute demo script, viva questions, resume bullets |
+| [docs/aws_deployment.md](docs/aws_deployment.md) | Optional AWS deployment |
+| [docs/thesis/](docs/thesis/) | Thesis chapter drafts, references and appendices |
 
-## 33. Thesis documentation
+## 30. Troubleshooting
 
-- Thesis chapters 1–7, references and appendices: [docs/thesis/](docs/thesis/)
-- Beginner implementation guide (16 phases): [docs/guide/IMPLEMENTATION_GUIDE.md](docs/guide/IMPLEMENTATION_GUIDE.md)
-- Demo script, viva questions and resume bullets: [docs/demo_and_viva.md](docs/demo_and_viva.md)
-- AWS deployment notes: [docs/aws_deployment.md](docs/aws_deployment.md)
+| Problem | Solution |
+|---|---|
+| `failed to connect to the docker API` | Open Docker Desktop and wait for "Engine running" |
+| `connection refused` on port 5432 | Docker containers are not running, or another PostgreSQL uses port 5432 |
+| `ModuleNotFoundError: No module named 'app'` | Run backend commands from inside the `backend` folder with the virtual environment active |
+| UI shows "Cannot reach the TRACE API" | The backend (Terminal 1) is not running |
+| Report labelled "Mock" after adding a key | Restart the backend; `.env` is read only at start-up |
+| Report shows "The LLM call failed (503)" | The model is overloaded; wait, or pick another model with `scripts/check_llm.py` |
+| LLM error 404 "no longer available" | That model is retired for new users; choose one from the list `check_llm.py` confirms |
+| Request timed out | The model is busy; raise `LLM_TIMEOUT_SECONDS` or switch to a lighter model |
+| `Embedding API returned ...` during seeding | Check `EMBEDDING_API_KEY`, `EMBEDDING_BASE_URL` and `EMBEDDING_MODEL` |
+| Git warns "LF will be replaced by CRLF" | Harmless line-ending conversion on Windows |
 
-License: MIT (see `LICENSE`; add your name).
+## 31. License and author
+
+Released under the MIT License (see [LICENSE](LICENSE)).
+
+Built by **Arpit Raj** as a final-year B.Tech Computer Science and Engineering project at **BIT Mesra**, 2027.
+
+arpitimp18@gmail.com
+https://www.linkedin.com/in/arpitrajj
