@@ -66,7 +66,7 @@ class OpenAICompatibleEmbedder:
         for i in range(0, len(texts), 64):
             batch = texts[i: i + 64]
             body: dict = {"model": self.model, "input": batch}
-            if self.model.startswith("text-embedding-3"):
+            if self.model.startswith(("text-embedding-3", "gemini-embedding")):
                 body["dimensions"] = self.dim  # these models can shorten vectors to the column size
             try:
                 resp = httpx.post(f"{self.base_url.rstrip('/')}/embeddings",
@@ -77,7 +77,9 @@ class OpenAICompatibleEmbedder:
                     f"Embedding API returned {exc.response.status_code}: {exc.response.text[:300]}") from exc
             except httpx.HTTPError as exc:
                 raise ExternalServiceError(f"Could not reach the embedding API: {exc}") from exc
-            data = sorted(resp.json()["data"], key=lambda d: d["index"])
+                        # Some providers (e.g. Gemini) omit "index"; they return results in request order,
+            # and Python's sort is stable, so missing indexes keep that order.
+            data = sorted(resp.json()["data"], key=lambda d: d.get("index", 0))
             for item in data:
                 if len(item["embedding"]) != self.dim:
                     raise ExternalServiceError(

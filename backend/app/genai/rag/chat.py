@@ -106,7 +106,7 @@ def ask(session: Session, incident_id: int, question: str) -> tuple[Message, Mes
         prompt = (f"Incident {inc.number}: {inc.title}. Services: {', '.join(bundle.services)}.\n\n"
                   f"EVIDENCE:\n{bundle.to_prompt()}\n\nQUESTION: {question}")
         try:
-            answer = llm.complete(CHAT_SYSTEM, [*history, {"role": "user", "content": prompt}], max_tokens=700)
+            answer = llm.complete(CHAT_SYSTEM, [*history, {"role": "user", "content": prompt}], max_tokens=None)
             mode = "llm"
         except ExternalServiceError as exc:
             answer = f"The LLM call failed ({str(exc)[:160]}). " + mock_answer(question, bundle)

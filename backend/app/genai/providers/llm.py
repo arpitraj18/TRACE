@@ -9,6 +9,7 @@ callers fall back to clearly labelled template output.
 from __future__ import annotations
 
 import logging
+import time
 from dataclasses import dataclass
 
 import httpx
@@ -29,17 +30,29 @@ class LLMClient:
     max_tokens: int
     temperature: float
 
-    def complete(self, system: str, messages: list[dict[str, str]], max_tokens: int | None = None) -> str:
-        try:
-            if self.provider == "anthropic":
-                return self._anthropic(system, messages, max_tokens or self.max_tokens)
-            return self._openai(system, messages, max_tokens or self.max_tokens)
-        except httpx.HTTPStatusError as exc:
-            body = exc.response.text[:400]
-            raise ExternalServiceError(f"{self.provider} API returned {exc.response.status_code}: {body}") from exc
-        except httpx.HTTPError as exc:
-            raise ExternalServiceError(f"Could not reach the {self.provider} API: {exc}") from exc
+        # Temporary errors worth retrying: 429 = rate limit, 503 = model overloaded.
+    RETRY_STATUS = {429, 503}
+    RETRY_DELAYS = (2, 5, 10)  # seconds to wait before each retry
 
+    def complete(self, system: str, messages: list[dict[str, str]], max_tokens: int | None = None) -> str:
+        for attempt in range(len(self.RETRY_DELAYS) + 1):
+            try:
+                if self.provider == "anthropic":
+                    return self._anthropic(system, messages, max_tokens or self.max_tokens)
+                return self._openai(system, messages, max_tokens or self.max_tokens)
+            except httpx.HTTPStatusError as exc:
+                status = exc.response.status_code
+                if status in self.RETRY_STATUS and attempt < len(self.RETRY_DELAYS):
+                    wait = self.RETRY_DELAYS[attempt]
+                    logger.warning("%s API returned %s; retrying in %ss", self.provider, status, wait)
+                    time.sleep(wait)
+                    continue
+                body = exc.response.text[:400]
+                raise ExternalServiceError(f"{self.provider} API returned {status}: {body}") from exc
+            except httpx.HTTPError as exc:
+                raise ExternalServiceError(f"Could not reach the {self.provider} API: {exc}") from exc
+        raise ExternalServiceError(f"{self.provider} API did not succeed after retries")
+    
     def _anthropic(self, system: str, messages: list[dict[str, str]], max_tokens: int) -> str:
         body: dict = {"model": self.model, "max_tokens": max_tokens, "system": system, "messages": messages}
         if self.temperature >= 0:
