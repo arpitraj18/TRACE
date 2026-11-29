@@ -11,7 +11,7 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16%20%2B%20pgvector-4169E1?logo=postgresql&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-lightgrey)
 
-[Live demo](#22-deployment) · [Results](#25-results) · [Screenshots](#26-screenshots) · [Documentation](#29-documentation)
+[Live demo](https://trace-ui.onrender.com) · [Results](#25-results) · [Screenshots](#26-screenshots) · [Documentation](#29-documentation)
 
 </div>
 
@@ -519,14 +519,16 @@ What each test file covers: [docs/testing.md](docs/testing.md). GitHub Actions r
 
 ## 22. Deployment
 
-> **Status: planned.** This section will be completed once the free deployment is live. Placeholders are marked `<...>`.
+TRACE runs on free hosting services.
 
 | | |
 |---|---|
-| Live application | `<https://your-frontend.onrender.com>` |
-| API documentation | `<https://your-backend.onrender.com/docs>` |
-| Deployed version | `<commit hash>` |
-| Deployed on | `<date>` |
+| Live application | https://trace-ui.onrender.com |
+| API documentation | https://trace-api-w71b.onrender.com/docs |
+| Deployed version | `f85ecfd` |
+| Deployed on | 2026-11-29 |
+
+The free services sleep when idle. The first visit after a pause can take about 30–60 seconds while the backend wakes up.
 
 ### Free hosting architecture
 
@@ -534,57 +536,99 @@ What each test file covers: [docs/testing.md](docs/testing.md). GitHub Actions r
 |---|---|---|
 | Backend (FastAPI + ML models) | Render web service, built from `backend/Dockerfile` | Free |
 | Frontend (static React build) | Render static site | Free |
-| Database (PostgreSQL + pgvector) | Neon | Free (pgvector and HNSW supported) |
-| LLM and embeddings | Gemini API | Free tier |
+| Database (PostgreSQL + pgvector 0.8.7) | Neon | Free |
+| LLM and embeddings | Gemini API (`gemini-2.5-flash`, `gemini-embedding-001`) | Free tier |
 | Background jobs | inline (`JOB_BACKEND=inline`), no Redis needed | n/a |
 
-Measured memory use of the backend through a realistic workload (start-up, three simulations, an investigation report and dashboard queries) peaked at **256 MB**, within a 512 MB free instance.
+```mermaid
+flowchart LR
+  U[Browser] --> FE[Render static site<br/>React build]
+  U -->|/api, CORS| BE[Render web service<br/>FastAPI + ML models]
+  BE --> DB[(Neon<br/>PostgreSQL + pgvector)]
+  BE --> G[[Gemini API<br/>chat + embeddings]]
+```
 
-### Steps
+Measured memory use of the backend through a realistic workload (start-up, three simulations, an investigation report and dashboard queries) peaked at **256 MB**, within the 512 MB free instance.
+
+### How it was deployed
 
 **1. Database (Neon)**
-- Create a free project at `<neon console URL>`.
-- Copy the connection string and change its prefix from `postgresql://` to `postgresql+psycopg://`.
-- `<notes from the actual setup>`
+
+- Created a free project and copied its connection string.
+- Changed the prefix from `postgresql://` to `postgresql+psycopg://` (selects the psycopg 3 driver).
+- Seeded it from a laptop by pointing `DATABASE_URL` at Neon for one command, so connection problems show up immediately:
+
+  ```powershell
+  $env:DATABASE_URL="postgresql+psycopg://<user>:<password>@<host>/<database>?sslmode=require&channel_binding=require"
+  python scripts/seed_database.py --demo
+  Remove-Item Env:DATABASE_URL
+  ```
 
 **2. Backend (Render web service)**
-- New web service from this repository, runtime Docker, Dockerfile `backend/Dockerfile`, build context the repository root.
-- Start command: `sh -c "python /app/scripts/seed_database.py --demo && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"`
-- Environment variables:
 
-  ```
-  DATABASE_URL=postgresql+psycopg://<user>:<password>@<host>/<database>?sslmode=require
-  JOB_BACKEND=inline
-  ENVIRONMENT=demo
-  CORS_ORIGINS=<frontend URL>
-  LLM_PROVIDER=openai
-  LLM_API_KEY=<Gemini key>
-  LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
-  LLM_MODEL=gemini-2.5-flash
-  LLM_MAX_TOKENS=8192
-  LLM_TEMPERATURE=-1
-  EMBEDDING_PROVIDER=openai
-  EMBEDDING_API_KEY=<Gemini key>
-  EMBEDDING_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
-  EMBEDDING_MODEL=gemini-embedding-001
-  EMBEDDING_DIM=1536
-  ```
+| Setting | Value |
+|---|---|
+| Runtime | Docker |
+| Root directory | (empty) |
+| Dockerfile path | `backend/Dockerfile` |
+| Docker build context | `.` |
+| Instance type | Free |
+| Health check path | `/api/health` |
+| Start command | default (from the Dockerfile) |
 
-- `<notes from the actual setup>`
+Environment variables (secrets are stored in Render, never in the repository):
+
+```
+DATABASE_URL=postgresql+psycopg://<neon connection string>
+JOB_BACKEND=inline
+ENVIRONMENT=demo
+LOG_LEVEL=INFO
+CORS_ORIGINS=https://trace-ui.onrender.com,http://localhost:5173
+LLM_PROVIDER=openai
+LLM_API_KEY=<Gemini key>
+LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+LLM_MODEL=gemini-2.5-flash
+LLM_MAX_TOKENS=8192
+LLM_TEMPERATURE=-1
+LLM_TIMEOUT_SECONDS=120
+EMBEDDING_PROVIDER=openai
+EMBEDDING_API_KEY=<Gemini key>
+EMBEDDING_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
+EMBEDDING_MODEL=gemini-embedding-001
+EMBEDDING_DIM=1536
+```
+
+The embedding settings must match those used when seeding the database; otherwise stored vectors and query vectors come from different models and search results become meaningless.
 
 **3. Frontend (Render static site)**
-- Root directory `frontend`, build command `npm ci && npm run build`, publish directory `dist`.
-- Environment variable `VITE_API_BASE=<backend URL>`.
-- Rewrite rule `/*` → `/index.html` so page links work on refresh.
-- `<notes from the actual setup>`
+
+| Setting | Value |
+|---|---|
+| Root directory | `frontend` |
+| Build command | `npm ci && npm run build` |
+| Publish directory | `dist` |
+| Environment | `VITE_API_BASE=https://trace-api-w71b.onrender.com`, `NODE_VERSION=22` |
+| Rewrite rule | `/*` → `/index.html` (action: Rewrite) |
+
+`VITE_API_BASE` is read only at build time, so changing it requires a rebuild. The rewrite rule lets pages such as `/incidents/3` load directly and survive a refresh.
 
 **4. Verification**
-- `<results of opening the live app, running a simulation and generating a report>`
+
+On the live site: overview and incidents load, Settings shows `gemini-2.5-flash` in LLM mode, a fault simulation creates an incident with a correct ranking, an investigation report and a cited follow-up answer are generated, and refreshing an incident page works.
+
+### Problems met during deployment
+
+| Problem | Cause | Fix |
+|---|---|---|
+| Static site: "Publish directory dist does not exist" | Build command field was empty | Set `npm ci && npm run build` |
+| Browser: "blocked by CORS policy" | Backend did not list the frontend origin | `CORS_ORIGINS=https://trace-ui.onrender.com` (no trailing slash), then wait for the redeploy |
+| "Not Found" when refreshing a page | No rewrite rule for client-side routes | Rewrite `/*` → `/index.html` |
+| Render: "New primary port detected: 8000" | Render detected the app's port and adjusted automatically | None needed; optionally set `PORT=8000` |
 
 ### Things to know about the free deployment
 
-- Free web services go to sleep after a period of inactivity and take about 30 seconds to wake. Open the link a minute before a demo.
-- There is no login. Anyone with the link can run simulations and generate reports using your free Gemini quota, so share the link only with people who need it.
+- There is no login. Anyone with the link can run simulations and generate reports using the free Gemini quota, so share the link only with people who need it.
+- Free-tier LLM models can be busy; TRACE retries and, if needed, shows the labelled template report.
 - The deployed copy is a demo; the local setup remains the main development environment.
 
 A paid, production-style alternative on AWS (ECS Fargate, RDS with pgvector, ElastiCache, S3 + CloudFront) is described in [docs/aws_deployment.md](docs/aws_deployment.md).
@@ -683,9 +727,9 @@ All twelve pages plus mobile views are in [docs/screenshots/](docs/screenshots/)
 | Full local flow (simulation, incident, ranking, report, chat) | Verified on Windows with PostgreSQL and Redis in Docker |
 | Real LLM and embeddings | Verified with the Gemini API free tier (`gemini-2.5-flash`, `gemini-embedding-001`) |
 | Frontend | Type-check and production build pass; 12 pages checked at desktop and mobile sizes |
-| GitHub Actions | `<pending first run>` |
-| Full Docker Compose stack (`up --build`) | `<not yet run>` |
-| Free cloud deployment | `<pending, see section 22>` |
+| GitHub Actions | Passing (backend tests on SQLite and PostgreSQL, ML smoke test, frontend build) |
+| Full Docker Compose stack (`up --build`) | Not run; the backend image is built and run by Render, and PostgreSQL/Redis run locally in Docker |
+| Free cloud deployment | Live at https://trace-ui.onrender.com (Render + Neon + Gemini), all checks passing |
 
 ## 28. Limitations and future work
 
@@ -729,6 +773,8 @@ Evaluation on public datasets (LogHub, AIOps Challenge), learning the dependency
 | Request timed out | The model is busy; raise `LLM_TIMEOUT_SECONDS` or switch to a lighter model |
 | `Embedding API returned ...` during seeding | Check `EMBEDDING_API_KEY`, `EMBEDDING_BASE_URL` and `EMBEDDING_MODEL` |
 | Git warns "LF will be replaced by CRLF" | Harmless line-ending conversion on Windows |
+| Live site: "Cannot reach the TRACE API" | Backend asleep (wait 30–60 s), or `CORS_ORIGINS` on the backend does not match the frontend URL exactly |
+| Live site: "Not Found" after refreshing a page | Add the rewrite rule `/*` → `/index.html` (Rewrite) on the static site |
 
 ## 31. License and author
 
@@ -737,4 +783,4 @@ Released under the MIT License (see [LICENSE](LICENSE)).
 Built by **Arpit Raj** as a final-year B.Tech Computer Science and Engineering project at **BIT Mesra**, 2027.
 
 arpitimp18@gmail.com
-https://www.linkedin.com/in/arpitrajj
+https://www.linkedin.com/in/arpitrajj/
