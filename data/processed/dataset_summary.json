@@ -1,0 +1,30 @@
+{
+  "seed": 2026,
+  "repeats": 6,
+  "step_seconds": 30,
+  "steps_per_scenario": 90,
+  "scenarios_total": 372,
+  "fault_scenarios": 336,
+  "normal_scenarios": 36,
+  "train_scenarios": 200,
+  "test_scenarios": 88,
+  "stress_test_scenarios": 84,
+  "scenarios_with_distractor": 153,
+  "telemetry_rows": 200880,
+  "log_rows": 211835,
+  "span_rows": 334800,
+  "deployment_rows": 370,
+  "ground_truth_anomalous_rows": 15213,
+  "anomalous_row_fraction": 0.0757,
+  "scenarios_per_fault_type_excluding_stress": {
+    "cpu_spike": 36,
+    "db_connection_exhaustion": 36,
+    "dependency_timeout": 36,
+    "high_latency": 36,
+    "http_500_spike": 36,
+    "memory_spike": 36,
+    "none": 36,
+    "service_crash": 36
+  },
+  "generation_seconds": 25.1
+}

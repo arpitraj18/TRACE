@@ -1,0 +1,49 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env: { POSTGRES_USER: trace, POSTGRES_PASSWORD: trace, POSTGRES_DB: trace_test }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U trace" --health-interval 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: backend/requirements.txt }
+      - run: pip install -r backend/requirements.txt
+      - name: Tests (SQLite, no services)
+        working-directory: backend
+        run: pytest
+      - name: Tests (PostgreSQL + pgvector + Redis)
+        working-directory: backend
+        env:
+          TEST_DATABASE_URL: postgresql+psycopg://trace:trace@localhost:5432/trace_test
+          TEST_REDIS_URL: redis://localhost:6379/1
+        run: pytest
+      - name: ML pipeline smoke test (small dataset; committed artifacts are not modified)
+        run: |
+          cp -r backend/app/ml/artifacts /tmp/artifacts-backup
+          python ml/generate_dataset.py --repeats 1 --normal 4 --stress-repeats 0
+          python ml/train_anomaly_model.py
+          python ml/train_root_cause_model.py
+          rm -rf backend/app/ml/artifacts && cp -r /tmp/artifacts-backup backend/app/ml/artifacts
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm ci
+      - run: npm run build

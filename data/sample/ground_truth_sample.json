@@ -1,0 +1,29 @@
+{
+  "scenario_id": "S0090",
+  "seed": 2026090,
+  "stress_test": false,
+  "window_start": "2026-01-12T12:00:00+00:00",
+  "window_end": "2026-01-12T12:44:30+00:00",
+  "steps": 90,
+  "fault_type": "db_connection_exhaustion",
+  "root_service": "payment-service",
+  "intensity": 0.596,
+  "fault_start": "2026-01-12T12:22:30+00:00",
+  "fault_end": "2026-01-12T12:28:30+00:00",
+  "start_step": 45,
+  "duration_steps": 12,
+  "ramp_steps": 2,
+  "affected_services": {
+    "order-service": {
+      "role": "caller",
+      "hops": 1,
+      "delay_steps": 1,
+      "blames": "payment-service"
+    }
+  },
+  "distractor": null,
+  "expected_propagation": [
+    "payment-service -> order-service (hop 1)"
+  ],
+  "split": "test"
+}

@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/*.tsbuildinfo
+# Secrets
+.env
+# Large regenerable data (python ml/generate_dataset.py recreates it bit-for-bit)
+data/raw/*.csv.gz
+data/processed/rca_features_train.csv
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

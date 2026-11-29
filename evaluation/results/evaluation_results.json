@@ -1,0 +1,1707 @@
+{
+  "generated_at": "2026-11-28T21:39:36+00:00",
+  "dataset": {
+    "seed": 2026,
+    "repeats": 6,
+    "step_seconds": 30,
+    "steps_per_scenario": 90,
+    "scenarios_total": 372,
+    "fault_scenarios": 336,
+    "normal_scenarios": 36,
+    "train_scenarios": 200,
+    "test_scenarios": 88,
+    "stress_test_scenarios": 84,
+    "scenarios_with_distractor": 153,
+    "telemetry_rows": 200880,
+    "log_rows": 211835,
+    "span_rows": 334800,
+    "deployment_rows": 370,
+    "ground_truth_anomalous_rows": 15213,
+    "anomalous_row_fraction": 0.0757,
+    "scenarios_per_fault_type_excluding_stress": {
+      "cpu_spike": 36,
+      "db_connection_exhaustion": 36,
+      "dependency_timeout": 36,
+      "high_latency": 36,
+      "http_500_spike": 36,
+      "memory_spike": 36,
+      "none": 36,
+      "service_crash": 36
+    },
+    "generation_seconds": 25.1
+  },
+  "config": {
+    "detection_method_for_incidents": "isolation_forest",
+    "statistical_window": 20,
+    "statistical_threshold": 3.5,
+    "isolation_forest_threshold": 0.56957,
+    "step_seconds": 30
+  },
+  "anomaly_detection": {
+    "statistical": {
+      "label": "Statistical z-score",
+      "precision": 0.6622,
+      "recall": 0.7355,
+      "f1": 0.6969,
+      "tp": 2525,
+      "fp": 1288,
+      "fn": 908,
+      "scenario_detection_rate": 1.0,
+      "mean_detection_delay_s": 1.2,
+      "median_detection_delay_s": 0.0,
+      "false_alarm_rows_per_hour_normal": 24.0,
+      "recall_by_fault_type": {
+        "cpu_spike": 0.5215,
+        "db_connection_exhaustion": 0.8877,
+        "dependency_timeout": 0.9798,
+        "high_latency": 0.7531,
+        "http_500_spike": 0.7707,
+        "memory_spike": 0.5145,
+        "service_crash": 0.7229
+      }
+    },
+    "isolation_forest": {
+      "label": "Isolation Forest",
+      "precision": 0.8749,
+      "recall": 0.4748,
+      "f1": 0.6156,
+      "tp": 1630,
+      "fp": 233,
+      "fn": 1803,
+      "scenario_detection_rate": 1.0,
+      "mean_detection_delay_s": 21.0,
+      "median_detection_delay_s": 0.0,
+      "false_alarm_rows_per_hour_normal": 4.61,
+      "recall_by_fault_type": {
+        "cpu_spike": 0.449,
+        "db_connection_exhaustion": 0.754,
+        "dependency_timeout": 0.9722,
+        "high_latency": 0.4539,
+        "http_500_spike": 0.3659,
+        "memory_spike": 0.2209,
+        "service_crash": 0.3281
+      }
+    }
+  },
+  "correlation": {
+    "statistical": {
+      "label": "Statistical z-score",
+      "faults_with_matching_incident": 1.0,
+      "mean_incidents_per_fault": 1.325,
+      "fragmented_faults_fraction": 0.2857,
+      "root_service_included": 1.0,
+      "mean_service_coverage": 0.9177,
+      "mean_service_purity": 0.7071,
+      "unrelated_incidents_in_fault_windows_per_scenario": 1.675,
+      "false_incidents_per_hour_normal": 4.364
+    },
+    "isolation_forest": {
+      "label": "Isolation Forest",
+      "faults_with_matching_incident": 1.0,
+      "mean_incidents_per_fault": 1.13,
+      "fragmented_faults_fraction": 0.1299,
+      "root_service_included": 1.0,
+      "mean_service_coverage": 0.8182,
+      "mean_service_purity": 0.9069,
+      "unrelated_incidents_in_fault_windows_per_scenario": 0.234,
+      "false_incidents_per_hour_normal": 0.485
+    }
+  },
+  "root_cause": {
+    "holdout": {
+      "incidents": 77,
+      "candidates_per_incident": 6,
+      "methods": {
+        "earliest_anomaly": {
+          "top1": 0.7013,
+          "top3": 0.987,
+          "mrr": 0.8424,
+          "top1_by_fault_type": {
+            "cpu_spike": 0.8182,
+            "db_connection_exhaustion": 0.4545,
+            "dependency_timeout": 0.4545,
+            "high_latency": 0.9091,
+            "http_500_spike": 0.7273,
+            "memory_spike": 0.7273,
+            "service_crash": 0.8182
+          }
+        },
+        "highest_anomaly_score": {
+          "top1": 0.8442,
+          "top3": 1.0,
+          "mrr": 0.9177,
+          "top1_by_fault_type": {
+            "cpu_spike": 1.0,
+            "db_connection_exhaustion": 1.0,
+            "dependency_timeout": 0.1818,
+            "high_latency": 0.9091,
+            "http_500_spike": 0.9091,
+            "memory_spike": 0.9091,
+            "service_crash": 1.0
+          }
+        },
+        "xgboost": {
+          "top1": 0.9481,
+          "top3": 1.0,
+          "mrr": 0.974,
+          "top1_by_fault_type": {
+            "cpu_spike": 0.9091,
+            "db_connection_exhaustion": 1.0,
+            "dependency_timeout": 0.9091,
+            "high_latency": 0.9091,
+            "http_500_spike": 1.0,
+            "memory_spike": 0.9091,
+            "service_crash": 1.0
+          }
+        }
+      },
+      "random_expectation": {
+        "top1": 0.1667,
+        "top3": 0.5,
+        "mrr": 0.4083
+      },
+      "xgboost_classification_at_0_5": {
+        "precision": 0.8837,
+        "recall": 0.987,
+        "f1": 0.9325
+      },
+      "rank_details": [
+        {
+          "scenario_id": "S0001",
+          "fault_type": "cpu_spike",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0003",
+          "fault_type": "cpu_spike",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0007",
+          "fault_type": "cpu_spike",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0013",
+          "fault_type": "cpu_spike",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0015",
+          "fault_type": "cpu_spike",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0016",
+          "fault_type": "cpu_spike",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0021",
+          "fault_type": "cpu_spike",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0023",
+          "fault_type": "cpu_spike",
+          "root": "payment-service",
+          "xgboost_rank": 2,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0028",
+          "fault_type": "cpu_spike",
+          "root": "order-service",
+          "xgboost_rank": 1,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0032",
+          "fault_type": "cpu_spike",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0035",
+          "fault_type": "cpu_spike",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0039",
+          "fault_type": "memory_spike",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0044",
+          "fault_type": "memory_spike",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0047",
+          "fault_type": "memory_spike",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0050",
+          "fault_type": "memory_spike",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0051",
+          "fault_type": "memory_spike",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0053",
+          "fault_type": "memory_spike",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0057",
+          "fault_type": "memory_spike",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0060",
+          "fault_type": "memory_spike",
+          "root": "order-service",
+          "xgboost_rank": 1,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0061",
+          "fault_type": "memory_spike",
+          "root": "order-service",
+          "xgboost_rank": 1,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0063",
+          "fault_type": "memory_spike",
+          "root": "order-service",
+          "xgboost_rank": 1,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0064",
+          "fault_type": "memory_spike",
+          "root": "order-service",
+          "xgboost_rank": 2,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0072",
+          "fault_type": "db_connection_exhaustion",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0077",
+          "fault_type": "db_connection_exhaustion",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0079",
+          "fault_type": "db_connection_exhaustion",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0083",
+          "fault_type": "db_connection_exhaustion",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0086",
+          "fault_type": "db_connection_exhaustion",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0089",
+          "fault_type": "db_connection_exhaustion",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0090",
+          "fault_type": "db_connection_exhaustion",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0097",
+          "fault_type": "db_connection_exhaustion",
+          "root": "order-service",
+          "xgboost_rank": 1,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0102",
+          "fault_type": "db_connection_exhaustion",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0104",
+          "fault_type": "db_connection_exhaustion",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0105",
+          "fault_type": "db_connection_exhaustion",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0108",
+          "fault_type": "high_latency",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0109",
+          "fault_type": "high_latency",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0113",
+          "fault_type": "high_latency",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0118",
+          "fault_type": "high_latency",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0120",
+          "fault_type": "high_latency",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0124",
+          "fault_type": "high_latency",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0126",
+          "fault_type": "high_latency",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0128",
+          "fault_type": "high_latency",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0134",
+          "fault_type": "high_latency",
+          "root": "order-service",
+          "xgboost_rank": 2,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0136",
+          "fault_type": "high_latency",
+          "root": "order-service",
+          "xgboost_rank": 1,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0138",
+          "fault_type": "high_latency",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0148",
+          "fault_type": "http_500_spike",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0149",
+          "fault_type": "http_500_spike",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0154",
+          "fault_type": "http_500_spike",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0159",
+          "fault_type": "http_500_spike",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0164",
+          "fault_type": "http_500_spike",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0168",
+          "fault_type": "http_500_spike",
+          "root": "order-service",
+          "xgboost_rank": 1,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0170",
+          "fault_type": "http_500_spike",
+          "root": "order-service",
+          "xgboost_rank": 1,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0171",
+          "fault_type": "http_500_spike",
+          "root": "order-service",
+          "xgboost_rank": 1,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0174",
+          "fault_type": "http_500_spike",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0176",
+          "fault_type": "http_500_spike",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0177",
+          "fault_type": "http_500_spike",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0183",
+          "fault_type": "service_crash",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0184",
+          "fault_type": "service_crash",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0187",
+          "fault_type": "service_crash",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0191",
+          "fault_type": "service_crash",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0193",
+          "fault_type": "service_crash",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0195",
+          "fault_type": "service_crash",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0201",
+          "fault_type": "service_crash",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0203",
+          "fault_type": "service_crash",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0206",
+          "fault_type": "service_crash",
+          "root": "order-service",
+          "xgboost_rank": 1,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0210",
+          "fault_type": "service_crash",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0213",
+          "fault_type": "service_crash",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0218",
+          "fault_type": "dependency_timeout",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0222",
+          "fault_type": "dependency_timeout",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0224",
+          "fault_type": "dependency_timeout",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0231",
+          "fault_type": "dependency_timeout",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0233",
+          "fault_type": "dependency_timeout",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0237",
+          "fault_type": "dependency_timeout",
+          "root": "payment-service",
+          "xgboost_rank": 2,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0239",
+          "fault_type": "dependency_timeout",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0241",
+          "fault_type": "dependency_timeout",
+          "root": "order-service",
+          "xgboost_rank": 1,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0246",
+          "fault_type": "dependency_timeout",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0249",
+          "fault_type": "dependency_timeout",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0250",
+          "fault_type": "dependency_timeout",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        }
+      ],
+      "test_fault_scenarios_without_detected_incident": 0,
+      "subsets": {
+        "with_distractor": {
+          "earliest_anomaly": {
+            "top1": 0.2857,
+            "top3": 0.9524,
+            "mrr": 0.6206,
+            "top1_by_fault_type": {
+              "cpu_spike": 0.5,
+              "db_connection_exhaustion": 0.25,
+              "dependency_timeout": 0.1667,
+              "high_latency": 0.6667,
+              "memory_spike": 0.0,
+              "service_crash": 0.3333
+            }
+          },
+          "highest_anomaly_score": {
+            "top1": 0.6667,
+            "top3": 1.0,
+            "mrr": 0.8254,
+            "top1_by_fault_type": {
+              "cpu_spike": 1.0,
+              "db_connection_exhaustion": 1.0,
+              "dependency_timeout": 0.1667,
+              "high_latency": 0.6667,
+              "memory_spike": 0.6667,
+              "service_crash": 1.0
+            }
+          },
+          "xgboost": {
+            "top1": 0.8095,
+            "top3": 1.0,
+            "mrr": 0.9048,
+            "top1_by_fault_type": {
+              "cpu_spike": 0.5,
+              "db_connection_exhaustion": 1.0,
+              "dependency_timeout": 0.8333,
+              "high_latency": 0.6667,
+              "memory_spike": 0.6667,
+              "service_crash": 1.0
+            }
+          }
+        },
+        "without_distractor": {
+          "earliest_anomaly": {
+            "top1": 0.8571,
+            "top3": 1.0,
+            "mrr": 0.9256,
+            "top1_by_fault_type": {
+              "cpu_spike": 0.8889,
+              "db_connection_exhaustion": 0.5714,
+              "dependency_timeout": 0.8,
+              "high_latency": 1.0,
+              "http_500_spike": 0.7273,
+              "memory_spike": 1.0,
+              "service_crash": 1.0
+            }
+          },
+          "highest_anomaly_score": {
+            "top1": 0.9107,
+            "top3": 1.0,
+            "mrr": 0.9524,
+            "top1_by_fault_type": {
+              "cpu_spike": 1.0,
+              "db_connection_exhaustion": 1.0,
+              "dependency_timeout": 0.2,
+              "high_latency": 1.0,
+              "http_500_spike": 0.9091,
+              "memory_spike": 1.0,
+              "service_crash": 1.0
+            }
+          },
+          "xgboost": {
+            "top1": 1.0,
+            "top3": 1.0,
+            "mrr": 1.0,
+            "top1_by_fault_type": {
+              "cpu_spike": 1.0,
+              "db_connection_exhaustion": 1.0,
+              "dependency_timeout": 1.0,
+              "high_latency": 1.0,
+              "http_500_spike": 1.0,
+              "memory_spike": 1.0,
+              "service_crash": 1.0
+            }
+          }
+        },
+        "incidents_with_distractor": 21
+      }
+    },
+    "cross_validation": {
+      "folds": 5,
+      "per_fold": [
+        {
+          "fold": 1,
+          "top1_earliest_anomaly": 0.7451,
+          "top3_earliest_anomaly": 1.0,
+          "mrr_earliest_anomaly": 0.8693,
+          "top1_highest_anomaly_score": 0.8235,
+          "top3_highest_anomaly_score": 1.0,
+          "mrr_highest_anomaly_score": 0.8987,
+          "top1_xgboost": 1.0,
+          "top3_xgboost": 1.0,
+          "mrr_xgboost": 1.0
+        },
+        {
+          "fold": 2,
+          "top1_earliest_anomaly": 0.8431,
+          "top3_earliest_anomaly": 0.9804,
+          "mrr_earliest_anomaly": 0.9124,
+          "top1_highest_anomaly_score": 0.8235,
+          "top3_highest_anomaly_score": 1.0,
+          "mrr_highest_anomaly_score": 0.9085,
+          "top1_xgboost": 1.0,
+          "top3_xgboost": 1.0,
+          "mrr_xgboost": 1.0
+        },
+        {
+          "fold": 3,
+          "top1_earliest_anomaly": 0.68,
+          "top3_earliest_anomaly": 0.98,
+          "mrr_earliest_anomaly": 0.8317,
+          "top1_highest_anomaly_score": 0.68,
+          "top3_highest_anomaly_score": 0.98,
+          "mrr_highest_anomaly_score": 0.8283,
+          "top1_xgboost": 0.9,
+          "top3_xgboost": 1.0,
+          "mrr_xgboost": 0.95
+        },
+        {
+          "fold": 4,
+          "top1_earliest_anomaly": 0.8,
+          "top3_earliest_anomaly": 1.0,
+          "mrr_earliest_anomaly": 0.8967,
+          "top1_highest_anomaly_score": 0.88,
+          "top3_highest_anomaly_score": 1.0,
+          "mrr_highest_anomaly_score": 0.9333,
+          "top1_xgboost": 0.98,
+          "top3_xgboost": 1.0,
+          "mrr_xgboost": 0.99
+        },
+        {
+          "fold": 5,
+          "top1_earliest_anomaly": 0.72,
+          "top3_earliest_anomaly": 1.0,
+          "mrr_earliest_anomaly": 0.85,
+          "top1_highest_anomaly_score": 0.8,
+          "top3_highest_anomaly_score": 1.0,
+          "mrr_highest_anomaly_score": 0.89,
+          "top1_xgboost": 0.98,
+          "top3_xgboost": 1.0,
+          "mrr_xgboost": 0.99
+        }
+      ],
+      "summary": {
+        "top1_earliest_anomaly": {
+          "mean": 0.7576,
+          "std": 0.0646
+        },
+        "top3_earliest_anomaly": {
+          "mean": 0.9921,
+          "std": 0.0108
+        },
+        "mrr_earliest_anomaly": {
+          "mean": 0.872,
+          "std": 0.033
+        },
+        "top1_highest_anomaly_score": {
+          "mean": 0.8014,
+          "std": 0.074
+        },
+        "top3_highest_anomaly_score": {
+          "mean": 0.996,
+          "std": 0.0089
+        },
+        "mrr_highest_anomaly_score": {
+          "mean": 0.8918,
+          "std": 0.039
+        },
+        "top1_xgboost": {
+          "mean": 0.972,
+          "std": 0.0415
+        },
+        "top3_xgboost": {
+          "mean": 1.0,
+          "std": 0.0
+        },
+        "mrr_xgboost": {
+          "mean": 0.986,
+          "std": 0.0207
+        }
+      }
+    },
+    "leave_one_fault_type_out": {
+      "cpu_spike": {
+        "earliest_anomaly": {
+          "top1": 0.8611,
+          "top3": 1.0,
+          "mrr": 0.9306
+        },
+        "highest_anomaly_score": {
+          "top1": 0.9167,
+          "top3": 1.0,
+          "mrr": 0.9583
+        },
+        "xgboost": {
+          "top1": 0.8611,
+          "top3": 1.0,
+          "mrr": 0.9306
+        }
+      },
+      "db_connection_exhaustion": {
+        "earliest_anomaly": {
+          "top1": 0.75,
+          "top3": 1.0,
+          "mrr": 0.8704
+        },
+        "highest_anomaly_score": {
+          "top1": 1.0,
+          "top3": 1.0,
+          "mrr": 1.0
+        },
+        "xgboost": {
+          "top1": 0.9722,
+          "top3": 1.0,
+          "mrr": 0.9861
+        }
+      },
+      "dependency_timeout": {
+        "earliest_anomaly": {
+          "top1": 0.5278,
+          "top3": 1.0,
+          "mrr": 0.7454
+        },
+        "highest_anomaly_score": {
+          "top1": 0.3056,
+          "top3": 1.0,
+          "mrr": 0.6065
+        },
+        "xgboost": {
+          "top1": 0.9722,
+          "top3": 1.0,
+          "mrr": 0.9861
+        }
+      },
+      "high_latency": {
+        "earliest_anomaly": {
+          "top1": 0.8611,
+          "top3": 1.0,
+          "mrr": 0.9306
+        },
+        "highest_anomaly_score": {
+          "top1": 0.7778,
+          "top3": 1.0,
+          "mrr": 0.8843
+        },
+        "xgboost": {
+          "top1": 0.9444,
+          "top3": 1.0,
+          "mrr": 0.9722
+        }
+      },
+      "http_500_spike": {
+        "earliest_anomaly": {
+          "top1": 0.8611,
+          "top3": 1.0,
+          "mrr": 0.9306
+        },
+        "highest_anomaly_score": {
+          "top1": 0.75,
+          "top3": 1.0,
+          "mrr": 0.875
+        },
+        "xgboost": {
+          "top1": 1.0,
+          "top3": 1.0,
+          "mrr": 1.0
+        }
+      },
+      "memory_spike": {
+        "earliest_anomaly": {
+          "top1": 0.5833,
+          "top3": 0.9722,
+          "mrr": 0.7755
+        },
+        "highest_anomaly_score": {
+          "top1": 0.8611,
+          "top3": 0.9722,
+          "mrr": 0.919
+        },
+        "xgboost": {
+          "top1": 0.7778,
+          "top3": 0.8889,
+          "mrr": 0.8551
+        }
+      },
+      "service_crash": {
+        "earliest_anomaly": {
+          "top1": 0.8611,
+          "top3": 0.9722,
+          "mrr": 0.9222
+        },
+        "highest_anomaly_score": {
+          "top1": 1.0,
+          "top3": 1.0,
+          "mrr": 1.0
+        },
+        "xgboost": {
+          "top1": 1.0,
+          "top3": 1.0,
+          "mrr": 1.0
+        }
+      }
+    },
+    "stress_test": {
+      "incidents": 84,
+      "candidates_per_incident": 6,
+      "methods": {
+        "earliest_anomaly": {
+          "top1": 0.4524,
+          "top3": 0.9762,
+          "mrr": 0.7073,
+          "top1_by_fault_type": {
+            "cpu_spike": 0.5833,
+            "db_connection_exhaustion": 0.75,
+            "dependency_timeout": 0.3333,
+            "high_latency": 0.3333,
+            "http_500_spike": 0.5833,
+            "memory_spike": 0.0,
+            "service_crash": 0.5833
+          }
+        },
+        "highest_anomaly_score": {
+          "top1": 0.5833,
+          "top3": 1.0,
+          "mrr": 0.7798,
+          "top1_by_fault_type": {
+            "cpu_spike": 0.5833,
+            "db_connection_exhaustion": 1.0,
+            "dependency_timeout": 0.0833,
+            "high_latency": 0.3333,
+            "http_500_spike": 0.6667,
+            "memory_spike": 0.4167,
+            "service_crash": 1.0
+          }
+        },
+        "xgboost": {
+          "top1": 0.8214,
+          "top3": 1.0,
+          "mrr": 0.9087,
+          "top1_by_fault_type": {
+            "cpu_spike": 0.75,
+            "db_connection_exhaustion": 1.0,
+            "dependency_timeout": 1.0,
+            "high_latency": 0.75,
+            "http_500_spike": 1.0,
+            "memory_spike": 0.3333,
+            "service_crash": 0.9167
+          }
+        }
+      },
+      "random_expectation": {
+        "top1": 0.1667,
+        "top3": 0.5,
+        "mrr": 0.4083
+      },
+      "xgboost_classification_at_0_5": {
+        "precision": 0.7184,
+        "recall": 0.881,
+        "f1": 0.7914
+      },
+      "rank_details": [
+        {
+          "scenario_id": "S0288",
+          "fault_type": "cpu_spike",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0289",
+          "fault_type": "cpu_spike",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0290",
+          "fault_type": "cpu_spike",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0291",
+          "fault_type": "cpu_spike",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0292",
+          "fault_type": "cpu_spike",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0293",
+          "fault_type": "cpu_spike",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0294",
+          "fault_type": "cpu_spike",
+          "root": "payment-service",
+          "xgboost_rank": 2,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0295",
+          "fault_type": "cpu_spike",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0296",
+          "fault_type": "cpu_spike",
+          "root": "order-service",
+          "xgboost_rank": 2,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0297",
+          "fault_type": "cpu_spike",
+          "root": "order-service",
+          "xgboost_rank": 1,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0298",
+          "fault_type": "cpu_spike",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0299",
+          "fault_type": "cpu_spike",
+          "root": "notification-service",
+          "xgboost_rank": 2,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0300",
+          "fault_type": "memory_spike",
+          "root": "auth-service",
+          "xgboost_rank": 2,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0301",
+          "fault_type": "memory_spike",
+          "root": "auth-service",
+          "xgboost_rank": 2,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0302",
+          "fault_type": "memory_spike",
+          "root": "catalog-service",
+          "xgboost_rank": 2,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0303",
+          "fault_type": "memory_spike",
+          "root": "catalog-service",
+          "xgboost_rank": 2,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0304",
+          "fault_type": "memory_spike",
+          "root": "inventory-service",
+          "xgboost_rank": 2,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0305",
+          "fault_type": "memory_spike",
+          "root": "inventory-service",
+          "xgboost_rank": 2,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0306",
+          "fault_type": "memory_spike",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0307",
+          "fault_type": "memory_spike",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0308",
+          "fault_type": "memory_spike",
+          "root": "order-service",
+          "xgboost_rank": 2,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0309",
+          "fault_type": "memory_spike",
+          "root": "order-service",
+          "xgboost_rank": 1,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0310",
+          "fault_type": "memory_spike",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0311",
+          "fault_type": "memory_spike",
+          "root": "notification-service",
+          "xgboost_rank": 2,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0312",
+          "fault_type": "db_connection_exhaustion",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0313",
+          "fault_type": "db_connection_exhaustion",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0314",
+          "fault_type": "db_connection_exhaustion",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0315",
+          "fault_type": "db_connection_exhaustion",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0316",
+          "fault_type": "db_connection_exhaustion",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0317",
+          "fault_type": "db_connection_exhaustion",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0318",
+          "fault_type": "db_connection_exhaustion",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0319",
+          "fault_type": "db_connection_exhaustion",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0320",
+          "fault_type": "db_connection_exhaustion",
+          "root": "order-service",
+          "xgboost_rank": 1,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0321",
+          "fault_type": "db_connection_exhaustion",
+          "root": "order-service",
+          "xgboost_rank": 1,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0322",
+          "fault_type": "db_connection_exhaustion",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0323",
+          "fault_type": "db_connection_exhaustion",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0324",
+          "fault_type": "high_latency",
+          "root": "auth-service",
+          "xgboost_rank": 2,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0325",
+          "fault_type": "high_latency",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0326",
+          "fault_type": "high_latency",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0327",
+          "fault_type": "high_latency",
+          "root": "catalog-service",
+          "xgboost_rank": 2,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0328",
+          "fault_type": "high_latency",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0329",
+          "fault_type": "high_latency",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0330",
+          "fault_type": "high_latency",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0331",
+          "fault_type": "high_latency",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0332",
+          "fault_type": "high_latency",
+          "root": "order-service",
+          "xgboost_rank": 1,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0333",
+          "fault_type": "high_latency",
+          "root": "order-service",
+          "xgboost_rank": 2,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0334",
+          "fault_type": "high_latency",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0335",
+          "fault_type": "high_latency",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0336",
+          "fault_type": "http_500_spike",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0337",
+          "fault_type": "http_500_spike",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0338",
+          "fault_type": "http_500_spike",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0339",
+          "fault_type": "http_500_spike",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0340",
+          "fault_type": "http_500_spike",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0341",
+          "fault_type": "http_500_spike",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0342",
+          "fault_type": "http_500_spike",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0343",
+          "fault_type": "http_500_spike",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0344",
+          "fault_type": "http_500_spike",
+          "root": "order-service",
+          "xgboost_rank": 1,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0345",
+          "fault_type": "http_500_spike",
+          "root": "order-service",
+          "xgboost_rank": 1,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0346",
+          "fault_type": "http_500_spike",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0347",
+          "fault_type": "http_500_spike",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0348",
+          "fault_type": "service_crash",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0349",
+          "fault_type": "service_crash",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0350",
+          "fault_type": "service_crash",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0351",
+          "fault_type": "service_crash",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0352",
+          "fault_type": "service_crash",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0353",
+          "fault_type": "service_crash",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0354",
+          "fault_type": "service_crash",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0355",
+          "fault_type": "service_crash",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0356",
+          "fault_type": "service_crash",
+          "root": "order-service",
+          "xgboost_rank": 3,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0357",
+          "fault_type": "service_crash",
+          "root": "order-service",
+          "xgboost_rank": 1,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0358",
+          "fault_type": "service_crash",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0359",
+          "fault_type": "service_crash",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0360",
+          "fault_type": "dependency_timeout",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0361",
+          "fault_type": "dependency_timeout",
+          "root": "auth-service",
+          "xgboost_rank": 1,
+          "top1": "auth-service"
+        },
+        {
+          "scenario_id": "S0362",
+          "fault_type": "dependency_timeout",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0363",
+          "fault_type": "dependency_timeout",
+          "root": "catalog-service",
+          "xgboost_rank": 1,
+          "top1": "catalog-service"
+        },
+        {
+          "scenario_id": "S0364",
+          "fault_type": "dependency_timeout",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0365",
+          "fault_type": "dependency_timeout",
+          "root": "inventory-service",
+          "xgboost_rank": 1,
+          "top1": "inventory-service"
+        },
+        {
+          "scenario_id": "S0366",
+          "fault_type": "dependency_timeout",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0367",
+          "fault_type": "dependency_timeout",
+          "root": "payment-service",
+          "xgboost_rank": 1,
+          "top1": "payment-service"
+        },
+        {
+          "scenario_id": "S0368",
+          "fault_type": "dependency_timeout",
+          "root": "order-service",
+          "xgboost_rank": 1,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0369",
+          "fault_type": "dependency_timeout",
+          "root": "order-service",
+          "xgboost_rank": 1,
+          "top1": "order-service"
+        },
+        {
+          "scenario_id": "S0370",
+          "fault_type": "dependency_timeout",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        },
+        {
+          "scenario_id": "S0371",
+          "fault_type": "dependency_timeout",
+          "root": "notification-service",
+          "xgboost_rank": 1,
+          "top1": "notification-service"
+        }
+      ],
+      "fault_scenarios_without_detected_incident": 0
+    },
+    "feature_importance": {
+      "cpu_dev": 0.0174,
+      "memory_dev": 0.0429,
+      "latency_dev": 0.0156,
+      "error_rate_dev": 0.0176,
+      "db_connections_dev": 0.0194,
+      "request_drop_dev": 0.0109,
+      "anomaly_score": 0.4425,
+      "anomaly_count": 0.1584,
+      "time_since_first_anomaly_s": 0.1147,
+      "num_downstream_failures": 0.0225,
+      "anomalous_dependencies": 0.0871,
+      "recent_deployment": 0.037,
+      "error_log_count": 0.014
+    },
+    "model": {
+      "model_name": "xgboost-root-cause-v1",
+      "trained_at": "2026-11-28T21:39:02.189013+00:00",
+      "training_rows": 1050,
+      "training_incidents": 175
+    }
+  },
+  "test_fault_scenarios": 77,
+  "normal_test_hours": 8.25,
+  "charts": [
+    "evaluation/charts/e1_detection_comparison.png",
+    "evaluation/charts/e1_recall_by_fault_type.png",
+    "evaluation/charts/e3_rca_comparison.png",
+    "evaluation/charts/e3_top1_by_fault_type.png",
+    "evaluation/charts/xgboost_feature_importance.png",
+    "evaluation/charts/e5_leave_one_fault_type_out.png",
+    "evaluation/charts/e6_stress_test.png",
+    "evaluation/charts/example_incident_timeline.png"
+  ],
+  "runtime_seconds": 33.6
+}

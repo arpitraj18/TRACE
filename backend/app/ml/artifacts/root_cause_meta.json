@@ -1,0 +1,52 @@
+{
+  "model_name": "xgboost-root-cause-v1",
+  "trained_at": "2026-11-28T21:39:02.189013+00:00",
+  "features": [
+    "cpu_dev",
+    "memory_dev",
+    "latency_dev",
+    "error_rate_dev",
+    "db_connections_dev",
+    "request_drop_dev",
+    "anomaly_score",
+    "anomaly_count",
+    "time_since_first_anomaly_s",
+    "num_downstream_failures",
+    "anomalous_dependencies",
+    "recent_deployment",
+    "error_log_count"
+  ],
+  "training_rows": 1050,
+  "positive_rows": 175,
+  "params": {
+    "n_estimators": 250,
+    "max_depth": 3,
+    "learning_rate": 0.08,
+    "subsample": 0.9,
+    "colsample_bytree": 0.9,
+    "min_child_weight": 2,
+    "reg_lambda": 1.0,
+    "objective": "binary:logistic",
+    "eval_metric": "logloss",
+    "random_state": 42,
+    "n_jobs": 1
+  },
+  "detection_method": "isolation_forest",
+  "training_incidents": 175,
+  "training_scenarios_without_detected_incident": 0,
+  "feature_importance": {
+    "cpu_dev": 0.0174,
+    "memory_dev": 0.0429,
+    "latency_dev": 0.0156,
+    "error_rate_dev": 0.0176,
+    "db_connections_dev": 0.0194,
+    "request_drop_dev": 0.0109,
+    "anomaly_score": 0.4425,
+    "anomaly_count": 0.1584,
+    "time_since_first_anomaly_s": 0.1147,
+    "num_downstream_failures": 0.0225,
+    "anomalous_dependencies": 0.0871,
+    "recent_deployment": 0.037,
+    "error_log_count": 0.014
+  }
+}

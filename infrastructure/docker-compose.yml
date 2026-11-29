@@ -1,0 +1,64 @@
+# Run everything:   docker compose -f infrastructure/docker-compose.yml up --build
+# Then open:        http://localhost:8080  (UI)   http://localhost:8000/docs  (API)
+# Infra only (for local development of backend/frontend):
+#                   docker compose -f infrastructure/docker-compose.yml up -d db redis
+name: trace
+
+x-backend-env: &backend-env
+  DATABASE_URL: postgresql+psycopg://trace:trace@db:5432/trace
+  REDIS_URL: redis://redis:6379/0
+  JOB_BACKEND: redis
+  ENVIRONMENT: demo
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: trace
+      POSTGRES_PASSWORD: trace
+      POSTGRES_DB: trace
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trace -d trace"]
+      interval: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  api:
+    build: { context: .., dockerfile: backend/Dockerfile }
+    env_file:
+      - path: ../.env
+        required: false
+    environment: *backend-env
+    # Creates tables, loads runbooks and (first start only) simulated demo history, then serves the API.
+    command: sh -c "python /app/scripts/seed_database.py --demo && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    ports: ["8000:8000"]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  worker:
+    build: { context: .., dockerfile: backend/Dockerfile }
+    env_file:
+      - path: ../.env
+        required: false
+    environment: *backend-env
+    command: python -m app.worker
+    depends_on:
+      api: { condition: service_healthy }
+
+  frontend:
+    build: { context: ../frontend }
+    ports: ["8080:80"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
