@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T21:39:36+00:00",
+  "generated_at": "2026-11-29T07:00:19+00:00",
   "dataset": {
     "seed": 2026,
     "repeats": 6,
@@ -28,7 +28,7 @@
       "none": 36,
       "service_crash": 36
     },
-    "generation_seconds": 25.1
+    "generation_seconds": 39.6
   },
   "config": {
     "detection_method_for_incidents": "isolation_forest",
@@ -831,9 +831,9 @@
           "top1_highest_anomaly_score": 0.68,
           "top3_highest_anomaly_score": 0.98,
           "mrr_highest_anomaly_score": 0.8283,
-          "top1_xgboost": 0.9,
+          "top1_xgboost": 0.86,
           "top3_xgboost": 1.0,
-          "mrr_xgboost": 0.95
+          "mrr_xgboost": 0.93
         },
         {
           "fold": 4,
@@ -886,16 +886,16 @@
           "std": 0.039
         },
         "top1_xgboost": {
-          "mean": 0.972,
-          "std": 0.0415
+          "mean": 0.964,
+          "std": 0.059
         },
         "top3_xgboost": {
           "mean": 1.0,
           "std": 0.0
         },
         "mrr_xgboost": {
-          "mean": 0.986,
-          "std": 0.0207
+          "mean": 0.982,
+          "std": 0.0295
         }
       }
     },
@@ -963,9 +963,9 @@
           "mrr": 0.8843
         },
         "xgboost": {
-          "top1": 0.9444,
+          "top1": 0.9722,
           "top3": 1.0,
-          "mrr": 0.9722
+          "mrr": 0.9861
         }
       },
       "http_500_spike": {
@@ -1703,5 +1703,5 @@
     "evaluation/charts/e6_stress_test.png",
     "evaluation/charts/example_incident_timeline.png"
   ],
-  "runtime_seconds": 33.6
+  "runtime_seconds": 70.0
 }

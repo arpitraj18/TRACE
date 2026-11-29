@@ -1,6 +1,6 @@
 # TRACE evaluation results
 
-Generated 2026-11-28T21:39:36+00:00 by `python ml/evaluate.py`. All numbers come from running the models on the held-out test split of the synthetic TRACE dataset (seed 2026).
+Generated 2026-11-29T07:00:19+00:00 by `python ml/evaluate.py`. All numbers come from running the models on the held-out test split of the synthetic TRACE dataset (seed 2026).
 
 ## E1 Anomaly detection (row level, test split)
 
@@ -29,11 +29,11 @@ XGBoost as a binary classifier at threshold 0.5 (service level): precision 0.884
 
 ## E4 5-fold cross-validation grouped by scenario (all fault scenarios)
 
-| Method | Top-1 mean Â± std | MRR mean Â± std |
+| Method | Top-1 mean ± std | MRR mean ± std |
 |---|---|---|
-| Highest anomaly score | 0.801 Â± 0.074 | 0.892 Â± 0.039 |
-| Earliest anomaly | 0.758 Â± 0.065 | 0.872 Â± 0.033 |
-| XGBoost | 0.972 Â± 0.042 | 0.986 Â± 0.021 |
+| Highest anomaly score | 0.801 ± 0.074 | 0.892 ± 0.039 |
+| Earliest anomaly | 0.758 ± 0.065 | 0.872 ± 0.033 |
+| XGBoost | 0.964 ± 0.059 | 0.982 ± 0.029 |
 
 ## E5 Leave-one-fault-type-out (Top-1)
 
@@ -42,7 +42,7 @@ XGBoost as a binary classifier at threshold 0.5 (service level): precision 0.884
 | cpu_spike | 0.917 | 0.861 | 0.861 |
 | db_connection_exhaustion | 1.000 | 0.750 | 0.972 |
 | dependency_timeout | 0.306 | 0.528 | 0.972 |
-| high_latency | 0.778 | 0.861 | 0.944 |
+| high_latency | 0.778 | 0.861 | 0.972 |
 | http_500_spike | 0.750 | 0.861 | 1.000 |
 | memory_spike | 0.861 | 0.583 | 0.778 |
 | service_crash | 1.000 | 0.861 | 1.000 |
